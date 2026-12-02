@@ -74,6 +74,10 @@ Search Contents also reveals a hidden compact sidebar before focusing its
 search field. Cycle Focus skips hidden controls, and hiding a pane that owns
 keyboard focus returns focus to the document. Refreshing an existing outline
 keeps its controls mounted, so reflow does not interrupt typing in that field.
+Contents shows authored chapters in AZW3 books. For comic archives and image
+folders it lists image filenames in reading order, grouped by archive folder
+where applicable. For a multi-page image file it shows the filename and page
+number for each page.
 Ask Document keeps its close button, question editor and Send action outside
 the scrollable configuration and conversation area, so they remain available
 in a short window.
@@ -87,6 +91,18 @@ numeric values and the Style picker remain fully visible in the native alert.
 Native contents and search-result lists have transparent backgrounds; the
 containing sidebar owns their theme surface. AppKit keeps native row selection
 and keyboard focus feedback, without adding a separate gray block below search.
+Click in **Page Thumbnails** to give the sidebar keyboard focus. Up and Down
+move the thumbnail highlight and scroll the row into view. Return opens the
+highlighted page. Clicking a thumbnail opens it immediately.
+
+Enable **Hide Idle Cursor in Full Screen** in **Settings → Reading** to hide
+the pointer after two seconds of inactivity over a document page. Moving the
+pointer brings it back. The toolbar, sidebars and progress slider keep their
+visible pointer while in use.
+
+**View → Format Defaults → Use Current Settings for This Format** saves the
+current settings without changing the reading layout. Brief confirmations for
+actions such as exports disappear automatically.
 
 Close and Command-W use the document window's close capability, including in
 fullscreen when AppKit hides or disables its traffic-light button. An attached
@@ -165,6 +181,10 @@ the Dock. Dragging and keyboard adjustment keep the control visible.
 TXT bookmarks use their existing UTF-16 character anchors to order positions
 within a wrapped source line. Previous/Next Bookmark visits each position and
 wraps in reading order; older line-only bookmarks remain supported.
+Both the bookmarks popout and **Bookmarks Window** offer Rename, Delete and
+Sort by Name in the bookmark context menu. The Bookmarks Window follows
+**Open Documents In** and can reuse a Welcome window. The popout navigates
+within the current reader window.
 Paged Markdown keeps consecutive headings with their first body text. Existing
 reading positions and bookmarks migrate through their original source locations
 and saved typography before the current chapter layout is used. Bookmark titles,
@@ -392,9 +412,10 @@ input and preserve the reader's selection and keyboard focus.
 Selecting reader text shows nearby existing Copy, Read, Translate and available
 Highlight actions without taking keyboard focus from the reader.
 
-Saved groups follow the current New Window / New Tab / Replace Current opening
-policy. Restored tabs keep saved order after existing siblings. Empty groups
-cannot be restored; saving an existing name offers Replace, Rename or Cancel.
+**Manage Tab Groups** opens, renames and deletes saved tab groups. Saved groups
+follow the current New Window / New Tab / Replace Current opening policy.
+Restored tabs keep saved order after existing siblings. Saving or renaming a
+group to an existing name offers Replace, Rename or Cancel.
 Saved native tabs, including named tab groups, open their documents only when
 activated. A moved file retains its macOS identity where the filesystem supports
 it. Progress, bookmarks and saved tabs migrate to its new path. **File → Relocate File…** lets you choose a replacement when the original is unavailable.

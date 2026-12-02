@@ -83,7 +83,7 @@
 "Reading Bar" = "रीडिंग बार";
 "Rename File…" = "फ़ाइल का नाम बदलें…";
 "Resize Image…" = "छवि का आकार बदलें…";
-"Restore Tab Group…" = "टैब समूह पुनर्स्थापित करें…";
+"Manage Tab Groups\u2026" = "टैब समूह प्रबंधित करें…";
 "Right to Left" = "दाएं से बाएं";
 "Rotate Left" = "बाईं ओर घुमाएं";
 "Rotate Right" = "दाएं घुमाएं";
@@ -149,7 +149,9 @@
 "Redo" = "फिर से करें";
 "Rename" = "नाम बदलें";
 "Rename File" = "फ़ाइल का नाम बदलें";
-"Restore Tab Group" = "टैब समूह पुनर्स्थापित करें";
+"Manage Tab Groups" = "टैब समूह प्रबंधित करें";
+"Rename Tab Group" = "टैब समूह का नाम बदलें";
+"Rename Bookmark" = "बुकमार्क का नाम बदलें";
 "Save Tab Group" = "टैब ग्रुप सेव करें";
 "Search" = "खोजें";
 "Set" = "सेट करें";

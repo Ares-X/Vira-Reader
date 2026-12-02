@@ -83,7 +83,7 @@
 "Reading Bar" = "Barra de Leitura";
 "Rename File…" = "Renomear Arquivo…";
 "Resize Image…" = "Redimensionar Imagem…";
-"Restore Tab Group…" = "Restaurar o Grupo das Abas…";
+"Manage Tab Groups\u2026" = "Gerenciar Grupos de Abas…";
 "Right to Left" = "Da direita pra esquerda";
 "Rotate Left" = "Girar pra Esquerda";
 "Rotate Right" = "Girar pra Direita";
@@ -149,7 +149,9 @@
 "Redo" = "Refazer";
 "Rename" = "Renomear";
 "Rename File" = "Renomear Arquivo";
-"Restore Tab Group" = "Restaurar o Grupo de Abas";
+"Manage Tab Groups" = "Gerenciar Grupos de Abas";
+"Rename Tab Group" = "Renomear Grupo de Abas";
+"Rename Bookmark" = "Renomear Favorito";
 "Save Tab Group" = "Salvar o Grupo das Abas";
 "Search" = "Pesquisar";
 "Set" = "Configurar";

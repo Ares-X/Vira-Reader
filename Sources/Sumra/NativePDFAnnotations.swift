@@ -186,7 +186,7 @@ enum NativePDFAnnotations {
             tool.edits += try PDFAnnotationProperties.edits(for: preset, type: type)
         } else if PDFAnnotationProperties.isTextMarkup(type) || kind == "redact" && !selection.isEmpty {
             let text = selection.keys.sorted().compactMap { selection[$0]?.text }.joined(separator: "\n")
-            guard !text.isEmpty || kind == "redact" else { state.status = L("Select text to annotate"); return false }
+            guard !text.isEmpty || kind == "redact" else { state.showStatusNotice(L("Select text to annotate")); return false }
             let presetEdits = try PDFAnnotationProperties.edits(for: preset, type: type, selectedText: text)
             let items = selection.keys.sorted().compactMap { page -> PDFAnnotationCreation? in
                 guard let selected = selection[page], !selected.bounds.isEmpty else { return nil }
@@ -214,7 +214,7 @@ enum NativePDFAnnotations {
                 if kind == "link" {
                     guard let url = URL(string: text.trimmingCharacters(in: .whitespacesAndNewlines)),
                           ["http", "https", "mailto"].contains(url.scheme?.lowercased() ?? "") else {
-                        state.status = L("Enter an HTTP, HTTPS or mailto link"); return false
+                        state.showStatusNotice(L("Enter an HTTP, HTTPS or mailto link")); return false
                     }
                     tool.uri = url.absoluteString
                 } else {
@@ -239,7 +239,7 @@ enum NativePDFAnnotations {
                 guard panel.runModal() == .OK, current(), let url = panel.url else { return false }
                 asset = url
             } else if kind == "pasteImage" {
-                guard let image = NSImage(pasteboard: .general), let data = image.tiffRepresentation else { state.status = L("Copy an image first"); return false }
+                guard let image = NSImage(pasteboard: .general), let data = image.tiffRepresentation else { state.showStatusNotice(L("Copy an image first")); return false }
                 let temporary = try TemporaryDirectory(), url = temporary.url.appendingPathComponent("clipboard.tiff")
                 try data.write(to: url); tool.temporary = temporary; asset = url
             }
@@ -253,7 +253,7 @@ enum NativePDFAnnotations {
                     if kind == "replaceAttachment" {
                         guard case .annotation(let page, let annotation) = state.nativePDFSelection,
                               annotation.type == "FileAttachment", editable(annotation) else {
-                            state.status = L("Select a file attachment"); return false
+                            state.showStatusNotice(L("Select a file attachment")); return false
                         }
                         try await pages.pdfEditAnnotation(page: page, id: annotation.id, edits: [edit])
                         guard current() else { return false }

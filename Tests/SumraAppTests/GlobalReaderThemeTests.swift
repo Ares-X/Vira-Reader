@@ -71,6 +71,8 @@ final class GlobalReaderThemeTests: XCTestCase {
                 XCTAssertEqual(readers.map(\.theme), ["gruvbox", "gruvbox"])
                 ReaderMenuCommand.toggleLightDark.run(readers[1])
                 XCTAssertEqual(readers.map(\.theme), ["light-warm", "light-warm"])
+                ReaderMenuCommand.toggleLightDark.run(readers[0])
+                XCTAssertEqual(readers.map(\.theme), ["gruvbox", "gruvbox"])
                 ReaderState.selectTheme("system")
                 XCTAssertEqual(readers.map(\.theme), ["system", "system"])
                 XCTAssertEqual(ReaderState(recordsHistory: false).theme, "system")
@@ -83,7 +85,7 @@ final class GlobalReaderThemeTests: XCTestCase {
             let defaults = UserDefaults.standard
             let original = ReaderTheme.makeCustom(name: "Paper", text: 0x112233, background: 0xffffff, link: 0x123456)
             try ReaderTheme.saveCustom(original)
-            defaults.set(original.id, forKey: "theme")
+            ReaderState.selectTheme(original.id)
             defaults.removeObject(forKey: "customCommands")
             try withReaders { readers in
                 let edited = ReaderTheme(id: original.id, name: "Dark Paper", text: 0xffffff, background: 0x112233, link: 0xabcdef)
@@ -93,6 +95,16 @@ final class GlobalReaderThemeTests: XCTestCase {
                     XCTAssertEqual(reader.theme, original.id)
                     XCTAssertEqual(reader.palette, edited)
                     XCTAssertEqual(reader.command.action, .style)
+                }
+                let positions = readers.map(\.currentPosition)
+                for expected in ["light", original.id, "light", original.id] {
+                    ReaderMenuCommand.toggleLightDark.run(readers[1])
+                    XCTAssertEqual(readers.map(\.theme), [expected, expected])
+                }
+                for (reader, position) in zip(readers, positions) {
+                    XCTAssertEqual(reader.currentPosition.page, position.page)
+                    XCTAssertEqual(reader.currentPosition.x, position.x)
+                    XCTAssertEqual(reader.currentPosition.y, position.y)
                 }
                 try ReaderPreferences.apply(Data("{\"customThemes\":\"[]\"}".utf8))
                 XCTAssertEqual(readers.map(\.theme), ["dark", "dark"])
@@ -109,7 +121,8 @@ final class GlobalReaderThemeTests: XCTestCase {
         try "A saved reading position must survive a global theme change.".write(to: url, atomically: true, encoding: .utf8)
         let defaults = UserDefaults.standard
         let positionKey = "position:" + url.path
-        let keys = ["theme", "disableReadingState", "disableHistory", "formatDefaults", "documentOpenHistory", positionKey]
+        let keys = ["theme", "disableReadingState", "disableHistory", "formatDefaults",
+                    "readingPreferenceRevisions", "documentOpenHistory", positionKey]
         let saved = keys.map { ($0, defaults.object(forKey: $0)) }
         let recent = NSDocumentController.shared.recentDocumentURLs
         let state = ReaderState(recordsHistory: true)
@@ -123,6 +136,7 @@ final class GlobalReaderThemeTests: XCTestCase {
         defaults.set(false, forKey: "disableReadingState")
         defaults.set(false, forKey: "disableHistory")
         defaults.set("{}", forKey: "formatDefaults")
+        defaults.removeObject(forKey: "readingPreferenceRevisions")
         defaults.set(Data("""
         {"page":0,"x":18,"y":210,"zoom":1.4,"fontSize":19,"theme":"dracula"}
         """.utf8), forKey: positionKey)

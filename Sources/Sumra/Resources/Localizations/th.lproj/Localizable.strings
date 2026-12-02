@@ -83,7 +83,7 @@
 "Reading Bar" = "แถบการอ่าน";
 "Rename File…" = "เปลี่ยนชื่อไฟล์…";
 "Resize Image…" = "ปรับขนาดรูปภาพ…";
-"Restore Tab Group…" = "กู้คืนกลุ่มแท็บ…";
+"Manage Tab Groups\u2026" = "จัดการกลุ่มแท็บ…";
 "Right to Left" = "ขวาไปซ้าย";
 "Rotate Left" = "หมุนซ้าย";
 "Rotate Right" = "หมุนขวา";
@@ -149,7 +149,9 @@
 "Redo" = "ทำซ้ำ";
 "Rename" = "เปลี่ยนชื่อ";
 "Rename File" = "เปลี่ยนชื่อไฟล์";
-"Restore Tab Group" = "กู้คืนกลุ่มแท็บ";
+"Manage Tab Groups" = "จัดการกลุ่มแท็บ";
+"Rename Tab Group" = "เปลี่ยนชื่อกลุ่มแท็บ";
+"Rename Bookmark" = "เปลี่ยนชื่อที่คั่นหน้า";
 "Save Tab Group" = "บันทึกกลุ่มแท็บ";
 "Search" = "ค้นหา";
 "Set" = "ตั้งค่า";

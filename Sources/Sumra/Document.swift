@@ -453,7 +453,7 @@ struct ReadingDocument: Identifiable {
                 if let content = try LegacyText.mobiContent(input) {
                     let directory = try TemporaryDirectory()
                     let source = try content.materialize(in: directory.url)
-                    let outline = content.outline.map { ContentsItem(title: $0.title, target: $0.target, depth: $0.level) }
+                    let outline = content.outline.map { ContentsItem(title: $0.title, target: $0.target, depth: $0.level, chapter: $0.chapter) }
                     return .init(url: url, content: .pages(try Pages(source, format: .mupdf, outline: outline.isEmpty ? nil : outline, deferReflowLayout: deferReflowLayout)), temporary: directory)
                 }
             }

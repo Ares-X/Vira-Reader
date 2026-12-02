@@ -22,6 +22,49 @@ final class SavedTabGroupBehaviorTests: XCTestCase {
         XCTAssertTrue(ReaderMenuCommand.restoreTabGroup.enabled(fixture.state))
     }
 
+    func testRenamingSavedGroupPreservesSavedPayload() throws {
+        let fixture = try Fixture()
+        defer { fixture.close() }
+        let defaults = UserDefaults.standard
+        let oldName = "original-" + UUID().uuidString
+        let newName = "renamed-" + UUID().uuidString
+        let original = "tabGroup:" + oldName
+        let renamed = "tabGroup:" + newName
+        var arguments = defaults.volatileDomain(forName: UserDefaults.argumentDomain)
+        for key in ReaderWindows.savedTabGroupKeys { arguments[key] = Data("[]".utf8) }
+        defaults.setVolatileDomain(arguments, forName: UserDefaults.argumentDomain)
+        defer {
+            defaults.removeObject(forKey: original)
+            defaults.removeObject(forKey: renamed)
+        }
+        ReaderWindows.save(fixture.saved, key: original)
+        let bytes = try XCTUnwrap(defaults.data(forKey: original))
+        func groupPicker(_ view: NSView) -> NSPopUpButton? {
+            (view as? NSPopUpButton) ?? view.subviews.lazy.compactMap(groupPicker).first
+        }
+        respondToDialogs([
+            { window in
+                let picker = window?.contentView.flatMap(groupPicker)
+                XCTAssertNotNil(picker)
+                picker?.selectItem(withTitle: oldName)
+                return .alertSecondButtonReturn
+            },
+            { window in
+                let field = window?.initialFirstResponder as? NSTextField
+                XCTAssertEqual(field?.stringValue, oldName)
+                field?.stringValue = newName
+                return .alertFirstButtonReturn
+            },
+            { window in
+                XCTAssertEqual(window?.contentView.flatMap(groupPicker)?.titleOfSelectedItem, newName)
+                return .cancel
+            }
+        ]) { fixture.state.restoreTabGroup() }
+        XCTAssertNil(defaults.object(forKey: original))
+        XCTAssertEqual(defaults.data(forKey: renamed), bytes)
+        XCTAssertTrue(ReaderWindows.savedTabGroupKeys.contains(renamed))
+    }
+
     func testRestoreNewTabAppendsToCurrentNativeGroupAndKeepsPositions() throws {
         let fixture = try Fixture()
         defer { fixture.close() }

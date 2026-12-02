@@ -6,6 +6,9 @@ import SumraCore
     @ObservedObject var state: ReaderState
     let text: String
     func makeCoordinator() -> Coordinator { Coordinator(state) }
+    static func isReadingView(_ view: NSView, for state: ReaderState) -> Bool {
+        (view as? MarginTextView)?.reader?.state === state
+    }
     static func isAtEnd(in view: NSView?) -> Bool {
         guard let reader = (view as? MarginTextView)?.reader else { return false }
         return reader.isAtEnd(reader.facingView ?? reader.view)
@@ -120,7 +123,7 @@ import SumraCore
             if let v = c.selectionView {
                 let string = v.string as NSString, selection = v.selectedRange()
                 let action = state.command.action
-                if action == .readAloudSelection, selection.length == 0 { state.status = L("Select text to read aloud"); break }
+                if action == .readAloudSelection, selection.length == 0 { state.showStatusNotice(L("Select text to read aloud")); break }
                 let selected = action == .readAloudSelection || action == .readAloud && selection.length > 0
                 let cursor = action == .readAloudFromCursor || action == .readAloud && state.keyboardTextSelection
                 let start = selected || cursor ? selection.location : c.visibleRange()?.location ?? 0

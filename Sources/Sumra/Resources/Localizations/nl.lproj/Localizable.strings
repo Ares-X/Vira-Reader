@@ -83,7 +83,7 @@
 "Reading Bar" = "Leesbalk";
 "Rename File…" = "Hernoem Bestand…";
 "Resize Image…" = "Afbeelding formaat wijzigen…";
-"Restore Tab Group…" = "Tabbladgroep herstellen…";
+"Manage Tab Groups\u2026" = "Tabbladgroepen beheren…";
 "Right to Left" = "Rechts naar links";
 "Rotate Left" = "Roteer naar Links";
 "Rotate Right" = "Roteer naar Rechts";
@@ -149,7 +149,9 @@
 "Redo" = "Opnieuw";
 "Rename" = "Hernoem";
 "Rename File" = "Hernoem Bestand";
-"Restore Tab Group" = "Herstel Tab Groep";
+"Manage Tab Groups" = "Tabbladgroepen beheren";
+"Rename Tab Group" = "Tabbladgroep hernoemen";
+"Rename Bookmark" = "Bladwijzer hernoemen";
 "Save Tab Group" = "Tab Groep Opslaan";
 "Search" = "Zoeken";
 "Set" = "Instellen";

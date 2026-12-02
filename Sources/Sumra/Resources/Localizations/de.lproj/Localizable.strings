@@ -83,7 +83,7 @@
 "Reading Bar" = "Leseleiste";
 "Rename File…" = "Datei umbenennen…";
 "Resize Image…" = "Bildgröße ändern…";
-"Restore Tab Group…" = "Tab-Gruppe wiederherstellen…";
+"Manage Tab Groups\u2026" = "Tab-Gruppen verwalten…";
 "Right to Left" = "Von rechts nach links";
 "Rotate Left" = "Nach links drehen";
 "Rotate Right" = "Nach rechts drehen";
@@ -149,7 +149,9 @@
 "Redo" = "Wiederholen";
 "Rename" = "Umbenennen";
 "Rename File" = "Datei umbenennen";
-"Restore Tab Group" = "Tab-Gruppe wiederherstellen";
+"Manage Tab Groups" = "Tab-Gruppen verwalten";
+"Rename Tab Group" = "Tab-Gruppe umbenennen";
+"Rename Bookmark" = "Lesezeichen umbenennen";
 "Save Tab Group" = "Tab-Gruppe speichern";
 "Search" = "Suchen";
 "Set" = "Festlegen";

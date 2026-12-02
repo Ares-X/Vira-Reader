@@ -83,7 +83,7 @@
 "Reading Bar" = "閱讀列";
 "Rename File…" = "重新命名檔案…";
 "Resize Image…" = "調整影像大小…";
-"Restore Tab Group…" = "還原分頁群組…";
+"Manage Tab Groups\u2026" = "管理分頁群組…";
 "Right to Left" = "從右到左";
 "Rotate Left" = "向左旋轉";
 "Rotate Right" = "向右旋轉";
@@ -149,7 +149,9 @@
 "Redo" = "重做";
 "Rename" = "重新命名";
 "Rename File" = "重新命名檔案";
-"Restore Tab Group" = "還原分頁群組";
+"Manage Tab Groups" = "管理分頁群組";
+"Rename Tab Group" = "重新命名分頁群組";
+"Rename Bookmark" = "重新命名書籤";
 "Save Tab Group" = "儲存分頁群組";
 "Search" = "搜尋";
 "Set" = "設定";
@@ -444,6 +446,7 @@
 "Tab Color…" = "變更分頁顏色…";
 "Toggle Contents" = "切換目錄";
 "Toggle Full Screen" = "切換全螢幕";
+"Hide Idle Cursor in Full Screen" = "全螢幕時自動隱藏靜止的滑鼠指標";
 "Use Theme" = "設定主題";
 
 /* Additional Sumra interface translations. */

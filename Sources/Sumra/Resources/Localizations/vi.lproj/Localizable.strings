@@ -83,7 +83,7 @@
 "Reading Bar" = "Thanh đọc";
 "Rename File…" = "Đổi tên Tệp…";
 "Resize Image…" = "Thay đổi kích thước ảnh…";
-"Restore Tab Group…" = "Khôi phục nhóm thẻ…";
+"Manage Tab Groups\u2026" = "Quản lý nhóm thẻ…";
 "Right to Left" = "Phải sang trái";
 "Rotate Left" = "Quay Trái";
 "Rotate Right" = "Quay Phải";
@@ -149,7 +149,9 @@
 "Redo" = "Làm lại";
 "Rename" = "Đổi Tên";
 "Rename File" = "Đổi tên Tệp";
-"Restore Tab Group" = "Khôi phục nhóm thẻ";
+"Manage Tab Groups" = "Quản lý nhóm thẻ";
+"Rename Tab Group" = "Đổi tên nhóm thẻ";
+"Rename Bookmark" = "Đổi tên dấu trang";
 "Save Tab Group" = "Lưu Nhóm Thẻ";
 "Search" = "Tìm kiếm";
 "Set" = "Đặt";

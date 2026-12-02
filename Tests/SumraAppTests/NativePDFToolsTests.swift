@@ -98,6 +98,33 @@ final class NativePDFToolsTests: XCTestCase {
         XCTAssertFalse(after.editingEnabled)
     }
 
+    func testOutlineJSONPreservesRemoteNamedDestinationsWithoutOpeningTheRemotePDF() async throws {
+        let directory = try fixtureDirectory()
+        let source = directory.appendingPathComponent("source.pdf")
+        let original = rawPDF([
+            "<< /Type /Catalog /Pages 2 0 R /Outlines 4 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 300] >>",
+            "<< /Type /Outlines /First 5 0 R /Last 8 0 R /Count 4 >>",
+            "<< /Title (Part A) /Parent 4 0 R /Next 6 0 R /A << /S /GoToR /F (Other Book.pdf) /D (Part A) >> >>",
+            "<< /Title (Part B) /Parent 4 0 R /Prev 5 0 R /Next 7 0 R /A << /S /GoToR /F (Other Book.pdf) /D (Part B) >> >>",
+            "<< /Title (Local) /Parent 4 0 R /Prev 6 0 R /Next 8 0 R /Dest [3 0 R /XYZ null 200 null] >>",
+            "<< /Title (Website) /Parent 4 0 R /Prev 7 0 R /A << /S /URI /URI (https://example.org/#section) >> >>"
+        ])
+        try original.write(to: source)
+        let pages = try Pages(source, format: .pdf)
+        let outline = try await pages.pdfOutline()
+        let json = try JSONEncoder().encode(outline)
+        let entries = try JSONDecoder().decode([PDFTools.OutlineEntry].self, from: json)
+        XCTAssertEqual(entries.map(\.title), ["Part A", "Part B", "Local", "Website"])
+        let remote = directory.appendingPathComponent("Other Book.pdf").standardizedFileURL.absoluteString
+        XCTAssertEqual(entries.map(\.url), [remote + "#nameddest=Part%20A", remote + "#nameddest=Part%20B",
+                                          nil, "https://example.org/#section"])
+        XCTAssertEqual(entries.map(\.page), [nil, nil, 0, nil])
+        XCTAssertEqual(entries[2].y, 200)
+        XCTAssertEqual(try Data(contentsOf: source), original)
+    }
+
     private func readAttachments(_ file: NativeFile) throws -> [PDFTools.Attachment] {
         try file.pdfAttachmentMetadata().map { try file.pdfAttachment($0) }
     }

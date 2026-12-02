@@ -83,7 +83,7 @@
 "Reading Bar" = "読み取りバー";
 "Rename File…" = "ファイル名を変更…";
 "Resize Image…" = "画像のサイズ変更…";
-"Restore Tab Group…" = "タブグループを復元…";
+"Manage Tab Groups\u2026" = "タブグループを管理…";
 "Right to Left" = "右から左";
 "Rotate Left" = "左に回転";
 "Rotate Right" = "右に回転";
@@ -149,7 +149,9 @@
 "Redo" = "やり直す";
 "Rename" = "ファイル名を変更";
 "Rename File" = "ファイル名を変更";
-"Restore Tab Group" = "タブグループを復元";
+"Manage Tab Groups" = "タブグループを管理";
+"Rename Tab Group" = "タブグループの名前を変更";
+"Rename Bookmark" = "ブックマークの名前を変更";
 "Save Tab Group" = "タブグループを保存";
 "Search" = "検索";
 "Set" = "セット";

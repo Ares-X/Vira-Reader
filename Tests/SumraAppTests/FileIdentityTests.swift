@@ -20,6 +20,56 @@ final class FileIdentityTests: XCTestCase {
         try await checkBookmarkWindowRequest(.deleted)
     }
 
+    func testBookmarkWindowFollowsDocumentOpenPreferenceAndReusesWelcome() async throws {
+        _ = NSApplication.shared
+        let directory = try TemporaryDirectory()
+        let urls = ["first.txt", "second.txt"].map { directory.url.appendingPathComponent($0) }
+        for url in urls { try "Bookmarked text".write(to: url, atomically: true, encoding: .utf8) }
+        let bookmarks = try urls.map { url in
+            ReaderBookmark(title: url.lastPathComponent, path: url.path, position: .init(page: 0, zoom: 1.75),
+                           fileBookmark: try XCTUnwrap(DocumentFileIdentity.bookmark(for: url)))
+        }
+        let defaults = UserDefaults.standard
+        let keys = ["documentOpenBehavior", "disableTabs", "disableHistory"]
+        let previous = keys.map { defaults.object(forKey: $0) }
+        defaults.set(false, forKey: "disableTabs")
+        defaults.set(true, forKey: "disableHistory")
+        let state = ReaderState(recordsHistory: false)
+        let window = NSWindow(contentRect: CGRect(x: 0, y: 0, width: 560, height: 400),
+                              styleMask: [.titled, .closable], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.alphaValue = 0
+        state.window = window
+        defer {
+            state.windowClosed()
+            window.close()
+            for (key, value) in zip(keys, previous) { defaults.set(value, forKey: key) }
+        }
+        var created = [WindowPayload]()
+        defaults.set(DocumentOpenBehavior.newWindow.rawValue, forKey: "documentOpenBehavior")
+        ReaderWindows.openBookmark(bookmarks[0], in: state) { created.append($0) }
+        try await waitFor { state.document != nil && !state.busy }
+        XCTAssertEqual(state.document?.url, urls[0])
+        XCTAssertEqual(state.zoom, 1.75)
+        XCTAssertTrue(created.isEmpty, "Welcome must receive the first bookmark")
+
+        for behavior in [DocumentOpenBehavior.newWindow, .newTab] {
+            defaults.set(behavior.rawValue, forKey: "documentOpenBehavior")
+            ReaderWindows.openBookmark(bookmarks[1], in: state) { created.append($0) }
+            let request = try XCTUnwrap(created.last)
+            XCTAssertEqual(request.bookmarkRequest?.id, bookmarks[1].id)
+            XCTAssertEqual(request.bookmarkRequest?.fileBookmark, bookmarks[1].fileBookmark)
+            XCTAssertEqual(request.tabWith, behavior == .newTab ? window.windowNumber : nil)
+            XCTAssertEqual(state.document?.url, urls[0])
+        }
+
+        defaults.set(DocumentOpenBehavior.replaceCurrent.rawValue, forKey: "documentOpenBehavior")
+        ReaderWindows.openBookmark(bookmarks[1], in: state) { created.append($0) }
+        try await waitFor { state.document?.url == urls[1] && !state.busy }
+        XCTAssertEqual(state.zoom, 1.75)
+        XCTAssertEqual(created.count, 2, "Replace Current must load into the current reader")
+    }
+
     private enum BookmarkOriginalState { case unchanged, moved, deleted }
 
     private func checkBookmarkWindowRequest(_ originalState: BookmarkOriginalState) async throws {

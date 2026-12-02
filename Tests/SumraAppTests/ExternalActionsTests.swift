@@ -38,6 +38,20 @@ final class ExternalActionsTests: XCTestCase {
         XCTAssertNil(ReaderTranslation.url(provider: "deepl", source: "auto", target: "en", text: " \n\t"))
     }
 
+    func testSelectionSearchAndGoogleTranslationPreserveTextForFormQueryParsers() throws {
+        let text = "C++ Na+ & %2B 中文\nSecond line"
+        var targets = try ["google", "bing", "wikipedia", "scholar"].map { provider in
+            (try XCTUnwrap(ReaderSearch.url(provider: provider, text: text)), provider == "wikipedia" ? "search" : "q")
+        }
+        targets.append((try XCTUnwrap(ReaderTranslation.url(provider: "google", source: "auto", target: "en", text: text)), "text"))
+        for (url, name) in targets {
+            let query = try XCTUnwrap(URLComponents(url: url, resolvingAgainstBaseURL: false)?.percentEncodedQuery)
+            let field = try XCTUnwrap(query.split(separator: "&").first { $0.hasPrefix("\(name)=") })
+            let value = field.dropFirst(name.count + 1)
+            XCTAssertEqual(value.replacingOccurrences(of: "+", with: " ").removingPercentEncoding, text, url.absoluteString)
+        }
+    }
+
     func testViewerCoordinatesAndWildcardFilters() throws {
         let command = try XCTUnwrap(ExternalReaderCommand.read("""
         [{"name":"Viewer","arguments":["open","%1","page=%p&zoom=%z,%x,%y","%%d"],"filter":"*.pdf;*.xps"}]
@@ -65,6 +79,24 @@ final class ExternalActionsTests: XCTestCase {
         let query = try XCTUnwrap(URLComponents(url: pathURL, resolvingAgainstBaseURL: false)?.queryItems)
         XCTAssertEqual(query.first?.value, path)
         XCTAssertEqual(query.count, 2)
+    }
+
+    func testURLHandlerPreservesEncodedBytesAndExpandsUnambiguousPlaceholders() throws {
+        let file = URL(fileURLWithPath: "/tmp/Book.pdf")
+        let selection = "A&B + 中文"
+        let variables = try ExternalReaderCommand.variables(file: file, page: 2, selection: selection)
+        let fixed = "upper=%D0%90&lower=%d0%90&control=%10&chinese=%E4%B8%AD"
+        let url = try ExternalReaderCommand.handlerURL(
+            "https://example.test/%D0%90?\(fixed)&page=%p&q=${selection}", variables: variables)
+        let components = try XCTUnwrap(URLComponents(url: url, resolvingAgainstBaseURL: false))
+        XCTAssertEqual(components.percentEncodedPath, "/%D0%90")
+        XCTAssertEqual(components.percentEncodedQuery, fixed + "&page=3&q=A%26B%20%2B%20%E4%B8%AD%E6%96%87")
+        XCTAssertEqual(components.queryItems?.map(\.value), ["А", "А", "\u{10}", "中", "3", selection])
+
+        let pathURL = try ExternalReaderCommand.handlerURL("https://example.test/?folder=%d&file={file}", variables: variables)
+        XCTAssertEqual(URLComponents(url: pathURL, resolvingAgainstBaseURL: false)?.queryItems, [
+            .init(name: "folder", value: file.deletingLastPathComponent().path), .init(name: "file", value: file.path)
+        ])
     }
     func testPOSTBodyUsesJSONEscapingAndBrowserFormCannotInjectFields() throws {
         let selection = "\"<&\ntext=second ${userlang}"

@@ -934,9 +934,11 @@ final class ReaderApplicationDelegate: NSResponder, NSApplicationDelegate {
                 // modal text fields. Reader overrides belong only to the book.
                 let nativeEditing = command == .copy || command == .selectAll
                 if nativeEditing && typing { continue }
-                let bindings = readerShortcutBindings(overrides[command.id] ?? command.defaultShortcut)
-                let extra = nativeEditing ? bindings[...] : bindings.dropFirst()
-                if extra.contains(where: matches) {
+                let bindings = readerShortcutBindings(ReaderShortcutSettings.binding(for: command, overrides: overrides))
+                // Toolbar Display is a picker and the log commands are plain Help buttons.
+                let menuOwnsFirstBinding = !nativeEditing && command != .toolbar && command != .showLog && command != .showErrors
+                let monitored = menuOwnsFirstBinding ? bindings.dropFirst() : bindings[...]
+                if monitored.contains(where: matches) {
                     if command == .open {
                         chooseDocuments { urls in
                             ReaderWindows.open(urls, in: state) { state.createWindow?($0) }
@@ -1166,14 +1168,26 @@ enum ReaderWindows {
     static func open(_ urls: [URL], in state: ReaderState?, recordsHistory: Bool = true,
                      behavior: DocumentOpenBehavior = .current,
                      createWindow: (WindowPayload) -> Void) {
+        route(urls.map { WindowPayload(path: $0.path, recordsHistory: recordsHistory ? nil : false) },
+              in: state, behavior: behavior, createWindow: createWindow)
+    }
+
+    static func openBookmark(_ bookmark: ReaderBookmark, in state: ReaderState? = nil,
+                             behavior: DocumentOpenBehavior = .current,
+                             createWindow: (WindowPayload) -> Void) {
+        route([WindowPayload(bookmark: bookmark)], in: state, behavior: behavior, createWindow: createWindow)
+    }
+
+    private static func route(_ requests: [WindowPayload], in state: ReaderState?, behavior: DocumentOpenBehavior,
+                              createWindow: (WindowPayload) -> Void) {
         let state = state ?? NSApp.orderedWindows.compactMap { ($0.delegate as? ReaderCloseGuard)?.state }.first
         let opensInTabs = behavior == .newTab && !UserDefaults.standard.bool(forKey: "disableTabs")
         ReaderWindowDiagnostics.event("documents.open.requested", window: state?.window,
-                                      fields: ["count": urls.count, "behavior": behavior.rawValue, "opensInTabs": opensInTabs])
+                                      fields: ["count": requests.count, "behavior": behavior.rawValue, "opensInTabs": opensInTabs])
         let tabWith = opensInTabs ? state?.window?.windowNumber : nil
         let tabIdentifier = opensInTabs && tabWith == nil ? UUID().uuidString : nil
         var created: [WindowPayload] = []
-        for (index, url) in urls.enumerated() {
+        for (index, request) in requests.enumerated() {
             // A scene can already be frontmost while its initial document task
             // still awaits execution. Its pending request reserves the window.
             if index == 0, let state, let window = state.window,
@@ -1181,11 +1195,17 @@ enum ReaderWindows {
                !state.isAwaitingDocumentOpen(at: (window.delegate as? ReaderCloseGuard)?.openingPath),
                state.document == nil || behavior == .replaceCurrent {
                 documentOpenLog.notice("route-reuse window=\(window.windowNumber, privacy: .public)")
-                if recordsHistory { state.open(url) }
-                else { state.openWithoutHistory(url) }
+                if let bookmark = request.bookmarkRequest {
+                    state.openBookmark(bookmark)
+                } else if let path = request.path {
+                    let url = URL(fileURLWithPath: path)
+                    if request.recordsHistory == false { state.openWithoutHistory(url) }
+                    else { state.open(url) }
+                }
                 state.window?.makeKeyAndOrderFront(nil)
             } else {
-                var payload = WindowPayload(path: url.path, tabWith: tabWith, recordsHistory: recordsHistory ? nil : false)
+                var payload = request
+                payload.tabWith = tabWith
                 payload.tabIdentifier = tabIdentifier ?? (opensInTabs ? nil : "Sumra-" + UUID().uuidString)
                 documentOpenLog.notice("route-create payload=\(payload.id.uuidString, privacy: .public)")
                 created.append(payload)
@@ -1268,6 +1288,13 @@ enum ReaderWindows {
     static var savedTabGroupKeys: [String] {
         UserDefaults.standard.dictionaryRepresentation().keys
             .filter { $0.hasPrefix("tabGroup:") && !saved($0).isEmpty }.sorted()
+    }
+
+    fileprivate static func renameSavedTabGroup(_ key: String, to destination: String) {
+        let defaults = UserDefaults.standard
+        guard key != destination, let data = defaults.data(forKey: key) else { return }
+        defaults.set(data, forKey: destination)
+        defaults.removeObject(forKey: key)
     }
 
     static func restoreTabGroup(_ saved: [WindowPayload], in state: ReaderState?,
@@ -2273,11 +2300,7 @@ extension ReaderState {
             guard !title.isEmpty else { continue }
             let key = "tabGroup:" + title
             if UserDefaults.standard.object(forKey: key) != nil {
-                let duplicate = NSAlert()
-                duplicate.messageText = L("Replace Saved Tab Group?")
-                duplicate.informativeText = title
-                duplicate.addButton(withTitle: L("Replace")); duplicate.addButton(withTitle: L("Rename")); duplicate.addButton(withTitle: L("Cancel"))
-                switch duplicate.runModal() {
+                switch confirmReplacingSavedTabGroup(title) {
                 case .alertFirstButtonReturn: break
                 case .alertSecondButtonReturn: continue
                 default: return
@@ -2287,17 +2310,74 @@ extension ReaderState {
             return
         }
     }
+
+    private func confirmReplacingSavedTabGroup(_ name: String) -> NSApplication.ModalResponse {
+        let alert = NSAlert()
+        alert.messageText = L("Replace Saved Tab Group?")
+        alert.informativeText = name
+        alert.addButton(withTitle: L("Replace"))
+        alert.addButton(withTitle: L("Rename"))
+        alert.addButton(withTitle: L("Cancel"))
+        return alert.runModal()
+    }
+
     func restoreTabGroup() {
-        let names = ReaderWindows.savedTabGroupKeys
-        guard !names.isEmpty else { return }
-        let alert = NSAlert(); alert.messageText = L("Restore Tab Group")
-        let picker = NSPopUpButton(frame: NSRect(x: 0, y: 0, width: 260, height: 26))
-        picker.addItems(withTitles: names.map { String($0.dropFirst(9)) }); alert.accessoryView = picker
-        alert.addButton(withTitle: L("Open")); alert.addButton(withTitle: L("Delete")); alert.addButton(withTitle: L("Cancel"))
-        let response = alert.runModal(); let key = names[picker.indexOfSelectedItem]
-        if response == .alertSecondButtonReturn { UserDefaults.standard.removeObject(forKey: key); return }
-        guard response == .alertFirstButtonReturn else { return }
-        ReaderWindows.restoreTabGroup(ReaderWindows.saved(key), in: self) { self.createWindow?($0) }
+        var selectedKey: String?
+        while true {
+            let names = ReaderWindows.savedTabGroupKeys
+            guard !names.isEmpty else { return }
+            let alert = NSAlert()
+            alert.messageText = L("Manage Tab Groups")
+            let picker = NSPopUpButton(frame: NSRect(x: 0, y: 0, width: 260, height: 26))
+            picker.addItems(withTitles: names.map { String($0.dropFirst("tabGroup:".count)) })
+            if let selectedKey, let index = names.firstIndex(of: selectedKey) { picker.selectItem(at: index) }
+            alert.accessoryView = picker
+            alert.addButton(withTitle: L("Open"))
+            alert.addButton(withTitle: L("Rename"))
+            alert.addButton(withTitle: L("Delete"))
+            alert.addButton(withTitle: L("Cancel")).keyEquivalent = "\u{1b}"
+            let response = alert.runModal()
+            let key = names[picker.indexOfSelectedItem]
+            switch response {
+            case .alertFirstButtonReturn:
+                ReaderWindows.restoreTabGroup(ReaderWindows.saved(key), in: self) { self.createWindow?($0) }
+                return
+            case .alertSecondButtonReturn:
+                selectedKey = renameTabGroup(key)
+            case .alertThirdButtonReturn:
+                UserDefaults.standard.removeObject(forKey: key)
+                return
+            default:
+                return
+            }
+        }
+    }
+
+    private func renameTabGroup(_ key: String) -> String {
+        let alert = ReaderInputAlert()
+        alert.messageText = L("Rename Tab Group")
+        let name = NSTextField(string: String(key.dropFirst("tabGroup:".count)))
+        name.frame = NSRect(x: 0, y: 0, width: 260, height: 24)
+        alert.accessoryView = name
+        alert.window.initialFirstResponder = name
+        alert.addButton(withTitle: L("Rename"))
+        alert.addButton(withTitle: L("Cancel"))
+        while alert.runModal() == .alertFirstButtonReturn {
+            let title = name.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !title.isEmpty else { continue }
+            let destination = "tabGroup:" + title
+            guard destination != key else { return key }
+            if UserDefaults.standard.object(forKey: destination) != nil {
+                switch confirmReplacingSavedTabGroup(title) {
+                case .alertFirstButtonReturn: break
+                case .alertSecondButtonReturn: continue
+                default: return key
+                }
+            }
+            ReaderWindows.renameSavedTabGroup(key, to: destination)
+            return destination
+        }
+        return key
     }
     func setTabColor() {
         guard window != nil else { return }
@@ -2475,7 +2555,11 @@ struct SumraApp: App {
                 .modifier(ReaderLanguage())
         }
         .handlesExternalEvents(matching: [])
-        Window("Bookmarks", id: "bookmarks") { BookmarkBrowser().modifier(ReaderLanguage()) }
+        Window("Bookmarks", id: "bookmarks") {
+            BookmarkBrowser { bookmark in
+                ReaderWindows.openBookmark(bookmark, createWindow: delegate.openReaderWindow)
+            }.modifier(ReaderLanguage())
+        }
             .defaultSize(width: 460, height: 480)
             .handlesExternalEvents(matching: [])
     }

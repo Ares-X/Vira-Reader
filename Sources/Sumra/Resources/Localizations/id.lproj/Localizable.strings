@@ -83,7 +83,7 @@
 "Reading Bar" = "Bilah Pembacaan";
 "Rename File…" = "Ubah Nama File…";
 "Resize Image…" = "Ubah Ukuran Gambar…";
-"Restore Tab Group…" = "Pulihkan Grup Tab…";
+"Manage Tab Groups\u2026" = "Kelola Grup Tab…";
 "Right to Left" = "Kanan ke kiri";
 "Rotate Left" = "Putar Ke Kiri";
 "Rotate Right" = "Putar Ke Kanan";
@@ -149,7 +149,9 @@
 "Redo" = "Ulangi";
 "Rename" = "Rubah Nama";
 "Rename File" = "Ubah Nama File";
-"Restore Tab Group" = "Pulihkan Grup Tab";
+"Manage Tab Groups" = "Kelola Grup Tab";
+"Rename Tab Group" = "Ganti Nama Grup Tab";
+"Rename Bookmark" = "Ganti Nama Markah";
 "Save Tab Group" = "Simpan Grup Tab";
 "Search" = "Cari";
 "Set" = "Atur";

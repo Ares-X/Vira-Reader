@@ -83,7 +83,7 @@
 "Reading Bar" = "סרגל קריאה";
 "Rename File…" = "שנה שם קובץ…";
 "Resize Image…" = "שנה גודל תמונה…";
-"Restore Tab Group…" = "שחזר קבוצת כרטיסיות…";
+"Manage Tab Groups\u2026" = "ניהול קבוצות כרטיסיות…";
 "Right to Left" = "מימין לשמאל";
 "Rotate Left" = "סובב שמאלה";
 "Rotate Right" = "סובב ימינה";
@@ -149,7 +149,9 @@
 "Redo" = "בצע שוב";
 "Rename" = "שנה שם";
 "Rename File" = "שנה שם קובץ";
-"Restore Tab Group" = "שחזר קבוצת כרטיסיות";
+"Manage Tab Groups" = "ניהול קבוצות כרטיסיות";
+"Rename Tab Group" = "שינוי שם קבוצת כרטיסיות";
+"Rename Bookmark" = "שינוי שם סימנייה";
 "Save Tab Group" = "שמור קבוצת כרטיסיות";
 "Search" = "חיפוש";
 "Set" = "קבע";

@@ -552,8 +552,10 @@ struct BrowserReader: NSViewRepresentable {
                 }
                 return
             }
-            let saved = initialPosition?.anchor.flatMap(URL.init(string:))
             let fallback = chm != nil ? pages.first ?? source.startURL : source.startURL
+            let saved = initialPosition?.anchor.flatMap { anchor in
+                URL(string: anchor, relativeTo: markup != nil && anchor.hasPrefix("#") ? fallback : nil)?.absoluteURL
+            }
             let topic = chm != nil ? initialPosition.flatMap { pages.indices.contains($0.page) ? pages[$0.page] : nil } : nil
             let url = saved.flatMap { pageIndex($0) == nil ? nil : $0 }
                 ?? topic ?? fallback
@@ -835,7 +837,7 @@ struct BrowserReader: NSViewRepresentable {
                 }
                 if !success, self.isPrintCurrent(job) {
                     if job.exporting { error = error ?? ReadError("Browser Export PDF did not complete.") }
-                    else { self.state.status = "Browser printing was cancelled or did not complete." }
+                    else { self.state.showStatusNotice(L("Browser printing was cancelled or did not complete.")) }
                 }
                 self.finishPrint(job, error: error, restore: self.printMayRestore)
             }
@@ -1151,10 +1153,7 @@ struct BrowserReader: NSViewRepresentable {
                         if let job = printJob { finishPrint(job, error: ReadError("The displayed topic changed before printing completed."), restore: false) }
                         if let revision = navigationRevision { navigationRevision = nil; ready = true; completeCommand(revision) }
                         decisionHandler(.cancel)
-                        if let fragment = URLComponents(url: target, resolvingAgainstBaseURL: false)?.percentEncodedFragment,
-                           !fragment.isEmpty {
-                            state.open(file, at: ReadingPosition(anchor: "#" + fragment))
-                        } else { state.open(file) }
+                        openMarkupFile(file, target: target)
                         return
                     }
                     if let job = printJob {
@@ -1184,7 +1183,13 @@ struct BrowserReader: NSViewRepresentable {
                 if let revision = navigationRevision { navigationRevision = nil; ready = true; completeCommand(revision) }
                 decisionHandler(.cancel)
                 if followsLink, let markup {
-                    do { state.open(try markup.fileURL(url)) }
+                    do {
+                        let file = try markup.fileURL(url)
+                        switch Format.detect(file.lastPathComponent) {
+                        case .html, .markdown: openMarkupFile(file, target: url)
+                        default: state.open(file)
+                        }
+                    }
                     catch { state.error = error.localizedDescription }
                 }
                 return
@@ -1193,6 +1198,15 @@ struct BrowserReader: NSViewRepresentable {
             // replace the main topic's position or the CHM container identity.
             let allowed = ["leaf", "about", "data"].contains(url?.scheme ?? "") || chm != nil && url?.scheme == "javascript"
             decisionHandler(allowed ? .allow : .cancel)
+        }
+
+        private func openMarkupFile(_ file: URL, target: URL) {
+            if let fragment = URLComponents(url: target, resolvingAgainstBaseURL: false)?.percentEncodedFragment,
+               !fragment.isEmpty {
+                state.open(file, at: ReadingPosition(anchor: "#" + fragment))
+            } else {
+                state.open(file)
+            }
         }
 
     }

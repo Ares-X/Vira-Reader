@@ -83,7 +83,7 @@
 "Reading Bar" = "شريط القراءة";
 "Rename File…" = "إعادة تسمية الملف…";
 "Resize Image…" = "تغيير حجم الصورة…";
-"Restore Tab Group…" = "استعادة مجموعة علامات التبويب…";
+"Manage Tab Groups\u2026" = "إدارة مجموعات علامات التبويب…";
 "Right to Left" = "من اليمين إلى اليسار";
 "Rotate Left" = "دوّر يسارا";
 "Rotate Right" = "دوّر يمينا";
@@ -149,7 +149,9 @@
 "Redo" = "إعادة";
 "Rename" = "إعادة تسمية";
 "Rename File" = "إعادة تسمية الملف";
-"Restore Tab Group" = "استعادة مجموعة علامات التبويب";
+"Manage Tab Groups" = "إدارة مجموعات علامات التبويب";
+"Rename Tab Group" = "إعادة تسمية مجموعة علامات التبويب";
+"Rename Bookmark" = "إعادة تسمية الإشارة المرجعية";
 "Save Tab Group" = "حفظ مجموعة علامات التبويب";
 "Search" = "بحث";
 "Set" = "تعيين";

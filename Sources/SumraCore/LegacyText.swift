@@ -65,11 +65,12 @@ public enum LegacyText{
     }
 
     public struct MobiContent: Sendable {
+        public typealias OutlineEntry = (title: String, target: String, level: Int, chapter: Int?)
         /// First authored HTML document, followed by the remaining KF8 spine.
         public let html: Data
         public let additionalParts: [Data]
         public let resources: [String: Data]
-        public let outline: [(title: String, target: String, level: Int)]
+        public let outline: [OutlineEntry]
     }
 
     /// MobiDoc's real image record indexes, KindleEmbedToRecIndex and
@@ -107,10 +108,10 @@ public enum LegacyText{
             encoding = String.Encoding(rawValue: CFStringConvertEncodingToNSStringEncoding(cfEncoding))
         }
         var flowResources = [String: Data]()
-        let navigation: (parts: [Data], outline: [(title: String, target: String, level: Int)])
+        let navigation: (parts: [Data], outline: [MobiContent.OutlineEntry])
         let isKF8 = info.length >= 248 ? try be(header, 36, 4) == 8 : false
         if isKF8 {
-            let content = try kindleContent(raw, header: header, database: database)
+            let content = try kindleContent(raw, header: header, database: database, encoding: encoding)
             navigation = (content.parts, content.outline); flowResources = content.resources
         } else {
             let content = try mobiNavigation(raw, encoding: encoding)
@@ -170,8 +171,8 @@ public enum LegacyText{
     // same decoded stream. Reconstruct that stream before translating links;
     // fragment IDs are indexes in the division table, not byte offsets.
     // Format reference: calibre's GPLv3 mobi8.py/index.py (Kovid Goyal, 2012).
-    private static func kindleContent(_ raw: Data, header: Data, database: PalmDatabase) throws
-        -> (parts: [Data], resources: [String: Data], outline: [(title: String, target: String, level: Int)]) {
+    private static func kindleContent(_ raw: Data, header: Data, database: PalmDatabase, encoding: String.Encoding) throws
+        -> (parts: [Data], resources: [String: Data], outline: [MobiContent.OutlineEntry]) {
         func record(_ index: Int, signature: String) throws -> Data {
             guard index > 0, index < database.count else { throw ReadError("Invalid KF8 \(signature) record") }
             let bytes = database.record(index)
@@ -282,6 +283,38 @@ public enum LegacyText{
             data.append(part)
         }
         guard fragment == fragments.count else { throw ReadError("Unreferenced KF8 fragments") }
+        var indexedOutline = [(title: String, offset: Int, level: Int)]()
+        let ncxIndex = try be(header, 244, 4)
+        if ncxIndex != 0, ncxIndex != 0xffff_ffff {
+            do {
+                // The authored NCX navigation INDX stores destination and depth
+                // tags. Title offsets address UTF-8/legacy strings in its CNCX records.
+                let ncx = try record(ncxIndex, signature: "INDX")
+                let entries = try index(ncxIndex)
+                let firstStrings = ncxIndex + 1 + (try be(ncx, 24, 4))
+                let stringRecords = try be(ncx, 52, 4)
+                guard stringRecords <= database.count - firstStrings else { throw ReadError("Invalid KF8 CNCX record count") }
+                let strings = (firstStrings..<firstStrings + stringRecords).map(database.record)
+                for entry in entries {
+                    let tags = entry.tags
+                    guard let titleOffset = tags[3]?.first, titleOffset >> 16 < strings.count else { continue }
+                    let bytes = strings[titleOffset >> 16]
+                    var cursor = titleOffset & 0xffff
+                    let length = try variable(bytes, &cursor)
+                    let title = String(data: try slice(cursor, length, in: bytes), encoding: encoding)
+                    guard let title, !title.isEmpty else { continue }
+                    let offset: Int
+                    if let pair = tags[6], pair.count >= 2 {
+                        guard let start = positions[pair[0]], pair[1] < data.count - start else { continue }
+                        offset = start + pair[1]
+                    } else {
+                        guard let start = tags[1]?.first, start < data.count else { continue }
+                        offset = start
+                    }
+                    indexedOutline.append((title, offset, tags[4]?.first ?? 0))
+                }
+            } catch { NSLog("KF8 table of contents could not be parsed: %@", error.localizedDescription) }
+        }
         var resources = [String: Data]()
         let flowNames = flows.enumerated().map { number, bytes in
             "kf8-flow-\(number)" + (String(decoding: bytes, as: UTF8.self).range(of: "<svg", options: .caseInsensitive) != nil ? ".svg" : ".css")
@@ -305,7 +338,8 @@ public enum LegacyText{
         }
         // Link positions refer to pre-expansion bytes; navigation inserts anchors
         // first, then resource URI expansion may freely change string lengths.
-        let navigation = try mobiNavigation(data, encoding: .utf8, kindlePositions: positions, partStarts: partStarts)
+        let navigation = try mobiNavigation(data, encoding: .utf8, kindlePositions: positions, partStarts: partStarts,
+                                            indexedOutline: indexedOutline)
         let boundaries = navigation.partStarts + [navigation.data.count]
         var parts = try zip(boundaries, boundaries.dropFirst()).map { try expand(navigation.data.subdata(in: $0..<$1)) }
         var outline = navigation.outline
@@ -313,12 +347,12 @@ public enum LegacyText{
             // Keep each authored head/body and its stylesheet context in the
             // existing EPUB spine renderer. Only source-offset links change.
             let anchors = try NSRegularExpression(pattern: #"<a id="(mobi-filepos-[0-9]+)"></a>"#)
-            var targets = [String: String]()
+            var targets = [String: (path: String, chapter: Int)]()
             for (index, part) in parts.enumerated() {
                 let text = String(decoding: part, as: UTF8.self), source = text as NSString
                 for match in anchors.matches(in: text, range: NSRange(location: 0, length: source.length)) {
                     let anchor = source.substring(with: match.range(at: 1))
-                    targets["#" + anchor] = MobiContent.partName(index) + "#" + anchor
+                    targets["#" + anchor] = (MobiContent.partName(index) + "#" + anchor, index)
                 }
             }
             let links = try NSRegularExpression(pattern: #"href="(#mobi-filepos-[0-9]+)""#)
@@ -326,11 +360,14 @@ public enum LegacyText{
                 var text = String(decoding: part, as: UTF8.self)
                 for match in links.matches(in: text, range: NSRange(text.startIndex..<text.endIndex, in: text)).reversed() {
                     let value = (text as NSString).substring(with: match.range(at: 1))
-                    if let target = targets[value] { text.replaceSubrange(Range(match.range(at: 1), in: text)!, with: target) }
+                    if let target = targets[value] { text.replaceSubrange(Range(match.range(at: 1), in: text)!, with: target.path) }
                 }
                 return Data(text.utf8)
             }
-            outline = outline.map { ($0.title, targets[$0.target] ?? $0.target, $0.level) }
+            outline = outline.map { entry in
+                guard let target = targets[entry.target] else { return entry }
+                return (entry.title, target.path, entry.level, target.chapter)
+            }
         }
         for number in 1..<flows.count { resources[flowNames[number]] = try expand(flows[number], embeds: true) }
         return (parts, resources, outline)
@@ -339,12 +376,13 @@ public enum LegacyText{
     /// MobiDoc::FindMobiTocFilepos/ParseToc and EngineMobi::GetNamedDest use
     /// offsets in the original decompressed bytes, before codepage conversion.
     /// Translate only those offsets to HTML anchors; MuPDF still owns layout.
-    private static func mobiNavigation(_ raw: Data, encoding: String.Encoding, kindlePositions: [Int: Int] = [:], partStarts: [Int] = []) throws
-        -> (data: Data, outline: [(title: String, target: String, level: Int)], partStarts: [Int]) {
+    private static func mobiNavigation(_ raw: Data, encoding: String.Encoding, kindlePositions: [Int: Int] = [:], partStarts: [Int] = [],
+                                       indexedOutline: [(title: String, offset: Int, level: Int)] = []) throws
+        -> (data: Data, outline: [MobiContent.OutlineEntry], partStarts: [Int]) {
         let byteText = String(data: raw, encoding: .isoLatin1)!, source = byteText as NSString
         let tags = try NSRegularExpression(pattern: #"<!--[\s\S]*?-->|<![^>]*>|</?([A-Za-z][A-Za-z0-9:_-]*)\b(?:[^\"'>]|\"[^\"]*\"|'[^']*')*>"#)
         let matches = tags.matches(in: byteText, range: NSRange(location: 0, length: source.length))
-        var targets = Set<Int>(), toc: Int?
+        var targets = Set(indexedOutline.map(\.offset)), toc: Int?
         var edits = [(range: NSRange, data: Data)]()
         // MOBI 6 often puts many visible lines in one paragraph with <br>.
         // Keep short source lines for the chapter detector and retain their
@@ -424,8 +462,8 @@ public enum LegacyText{
             if encoding == .utf8 { while offset < raw.count, raw[offset] & 0xc0 == 0x80 { offset += 1 } }
             edits.append((NSRange(location: offset, length: 0), Data("<a id=\"mobi-filepos-\(target)\"></a>".utf8)))
         }
-        var outline = [(title: String, target: String, level: Int)]()
-        if let toc, toc < raw.count {
+        var outline: [MobiContent.OutlineEntry] = indexedOutline.map { ($0.title, "#mobi-filepos-\($0.offset)", $0.level, nil) }
+        if outline.isEmpty, let toc, toc < raw.count {
             let rest = raw.subdata(in: toc..<raw.count)
             if var html = encoding == .utf8 ? String(decoding: rest, as: UTF8.self) : String(data: rest, encoding: encoding) {
                 if let pageBreak = html.range(of: "<mbp:pagebreak", options: .caseInsensitive) { html = String(html[..<pageBreak.lowerBound]) }
@@ -442,7 +480,7 @@ public enum LegacyText{
                             if ["blockquote", "ul", "ol"].contains(node.name?.lowercased() ?? "") { level += 1 }
                             parent = node.parent
                         }
-                        outline.append((text, target, level))
+                        outline.append((text, target, level, nil))
                     }
                 } catch { NSLog("MOBI table of contents could not be parsed: %@", error.localizedDescription) }
             }
@@ -451,7 +489,7 @@ public enum LegacyText{
             let lines = sourceLines.map { $0.text }.joined(separator: "\n")
             for chapter in ChapterDetector.detect(lines) {
                 let offset = sourceLines[chapter.line].offset
-                outline.append((chapter.title, "#mobi-filepos-\(offset)", chapter.depth))
+                outline.append((chapter.title, "#mobi-filepos-\(offset)", chapter.depth, nil))
                 if !targets.contains(offset) {
                     edits.append((NSRange(location: offset, length: 0), Data("<a id=\"mobi-filepos-\(offset)\"></a>".utf8)))
                     targets.insert(offset)

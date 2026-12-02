@@ -83,7 +83,7 @@
 "Reading Bar" = "읽기 막대";
 "Rename File…" = "파일 이름 바꾸기…";
 "Resize Image…" = "이미지 크기 조정…";
-"Restore Tab Group…" = "탭 그룹 복원…";
+"Manage Tab Groups\u2026" = "탭 그룹 관리…";
 "Right to Left" = "오른쪽에서 왼쪽으로";
 "Rotate Left" = "왼쪽으로 돌리기";
 "Rotate Right" = "오른쪽으로 돌리기";
@@ -149,7 +149,9 @@
 "Redo" = "다시 실행";
 "Rename" = "이름 바꾸기";
 "Rename File" = "파일 이름 바꾸기";
-"Restore Tab Group" = "탭 그룹 복원";
+"Manage Tab Groups" = "탭 그룹 관리";
+"Rename Tab Group" = "탭 그룹 이름 변경";
+"Rename Bookmark" = "책갈피 이름 변경";
 "Save Tab Group" = "탭 그룹 저장";
 "Search" = "검색";
 "Set" = "설정";

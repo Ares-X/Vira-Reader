@@ -83,7 +83,7 @@
 "Reading Bar" = "نوار خواندن";
 "Rename File…" = "تغییر نام فایل…";
 "Resize Image…" = "تغییر اندازه تصویر…";
-"Restore Tab Group…" = "بازیابی گروه زبانه…";
+"Manage Tab Groups\u2026" = "مدیریت گروه‌های زبانه…";
 "Right to Left" = "راست به چپ";
 "Rotate Left" = "چرخاندن به چپ";
 "Rotate Right" = "چرخاندن به راست";
@@ -149,7 +149,9 @@
 "Redo" = "انجام دوباره";
 "Rename" = "تغییر نام";
 "Rename File" = "تغییر نام فایل";
-"Restore Tab Group" = "بازیابی گروه زبانه";
+"Manage Tab Groups" = "مدیریت گروه‌های زبانه";
+"Rename Tab Group" = "تغییر نام گروه زبانه";
+"Rename Bookmark" = "تغییر نام نشانک";
 "Save Tab Group" = "ذخیره گروه زبانه";
 "Search" = "جستجو";
 "Set" = "تنظیم";

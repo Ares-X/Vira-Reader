@@ -149,7 +149,7 @@ extension ReaderState {
                 else { return }
                 guard !Task.isCancelled, document?.id == reading.id else { return }
                 outline = contents
-                if contents.isEmpty { status = "No numbered chapter headings found" }
+                if contents.isEmpty { showStatusNotice(L("No numbered chapter headings found")) }
             } catch is CancellationError {} catch {
                 if document?.id == reading.id { self.error = error.localizedDescription }
             }
@@ -167,7 +167,6 @@ extension ReaderState {
             }
             let data = try JSONEncoder().encode(formats)
             UserDefaults.standard.set(String(decoding: data, as: UTF8.self), forKey: "formatDefaults")
-            status = clear ? "Format defaults cleared" : "Saved defaults for " + document.settingsFormat.uppercased()
         } catch { self.error = error.localizedDescription }
     }
 
@@ -265,7 +264,14 @@ extension ReaderState {
         for sibling in first..<end where outline[sibling].depth == depth && contentsHasChildren(sibling) { collapsedContents.insert(sibling) }
     }
 
-    private func bookmarkLocation(_ position: ReadingPosition, path: String) -> (PageLocation, Double, Double) {
+    var sortedBookmarks: [ReaderBookmark] {
+        ReaderBookmark.sorted(bookmarks, byName: bookmarksByName, reader: self)
+    }
+}
+
+@MainActor
+extension ReaderBookmark {
+    fileprivate static func location(_ position: ReadingPosition, path: String, reader: ReaderState?) -> (PageLocation, Double, Double) {
         let format = Format.detect(path)
         if format == .text {
             // TextReader keeps the source line in page and the UTF-16 offset
@@ -289,29 +295,26 @@ extension ReaderState {
         guard let saved = position.anchor.flatMap(ChapterTable.bookmarkLocation) else {
             return (.init(page: position.page), 0, 0)
         }
-        if path == document?.url.path, let table = chapterLayout, table.isLaidOut(saved.location.chapter) {
+        if path == reader?.document?.url.path, let table = reader?.chapterLayout, table.isLaidOut(saved.location.chapter) {
             return (table.restored(saved.location, savedCount: saved.count), 0, 0)
         }
         return (saved.location, 0, 0)
     }
 
-    var sortedBookmarks: [ReaderBookmark] {
+    static func sorted(_ bookmarks: [Self], byName: Bool, reader: ReaderState? = nil) -> [Self] {
+        if byName { return bookmarks.sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending } }
         // Use one ordering for each file. Legacy pixel-only bookmarks retain
         // their ordering until they are renewed with a semantic reading point.
         let groups = Dictionary(grouping: bookmarks, by: \.path)
         let semanticPaths = Set(groups.keys.filter { Format.detect($0) == .markdown && groups[$0]!.allSatisfy { $0.position.markdownPassage != nil } })
         return bookmarks.sorted {
-            if bookmarksByName { return $0.title.localizedStandardCompare($1.title) == .orderedAscending }
             if $0.path != $1.path { return $0.path.localizedStandardCompare($1.path) == .orderedAscending }
-            return bookmarkPrecedes($0.position, $1.position, path: $0.path, semantic: semanticPaths.contains($0.path))
+            return precedes($0.position, $1.position, path: $0.path, semantic: semanticPaths.contains($0.path), reader: reader)
         }
     }
 
-    private func semanticBookmarks(at path: String) -> Bool {
-        Format.detect(path) == .markdown && bookmarks.filter { $0.path == path }.allSatisfy { $0.position.markdownPassage != nil }
-    }
-
-    private func bookmarkPrecedes(_ first: ReadingPosition, _ second: ReadingPosition, path: String, semantic: Bool) -> Bool {
+    fileprivate static func precedes(_ first: ReadingPosition, _ second: ReadingPosition,
+                                     path: String, semantic: Bool, reader: ReaderState?) -> Bool {
         if Format.detect(path) == .markdown, let a = first.nativePassage, let b = second.nativePassage,
            a.markdownSections == 2, b.markdownSections == 2,
            a.sourceRevision == b.sourceRevision, a.styleSignature == b.styleSignature {
@@ -323,15 +326,17 @@ extension ReaderState {
                 if a.path != b.path { return a.path.lexicographicallyPrecedes(b.path) }
                 if a.offset != b.offset { return a.offset < b.offset }
             }
-            return bookmarkHorizontal(first) < bookmarkHorizontal(second)
+            return horizontal(first) < horizontal(second)
         }
-        return bookmarkLocation(first, path: path) < bookmarkLocation(second, path: path)
+        return location(first, path: path, reader: reader) < location(second, path: path, reader: reader)
     }
 
-    private func bookmarkHorizontal(_ position: ReadingPosition) -> Double {
+    fileprivate static func horizontal(_ position: ReadingPosition) -> Double {
         position.x.flatMap { $0.isFinite ? $0 : nil } ?? 0
     }
+}
 
+extension ReaderState {
     private func samePDFBookmarkPosition(_ first: ReadingPosition, _ second: ReadingPosition, path: String) -> Bool {
         guard Format.detect(path) == .pdf, first.page == second.page,
               let canvas = readerFocusView as? RasterCanvas.Canvas, canvas.location == pageLocation(second.page) else { return false }
@@ -346,7 +351,7 @@ extension ReaderState {
 
     func toggleBookmark() {
         guard let path = document?.url.path, let position = filePosition else { return }
-        let current = bookmarkLocation(position, path: path)
+        let current = ReaderBookmark.location(position, path: path, reader: self)
         if let existing = bookmarks.first(where: {
             guard $0.path == path else { return false }
             if Format.detect(path) == .markdown, let a = $0.position.nativePassage, let b = position.nativePassage,
@@ -355,10 +360,11 @@ extension ReaderState {
                 return a.source == b.source
             }
             if Format.detect(path) == .markdown, let a = $0.position.markdownPassage, let b = position.markdownPassage {
-                return a.end == b.end && (a.end || a.path == b.path && a.offset == b.offset) && bookmarkHorizontal($0.position) == bookmarkHorizontal(position)
+                return a.end == b.end && (a.end || a.path == b.path && a.offset == b.offset)
+                    && ReaderBookmark.horizontal($0.position) == ReaderBookmark.horizontal(position)
             }
             if samePDFBookmarkPosition($0.position, position, path: path) { return true }
-            let target = bookmarkLocation($0.position, path: path)
+            let target = ReaderBookmark.location($0.position, path: path, reader: self)
             if chapterLayout != nil { return target == current }
             return $0.position.page == position.page && $0.position.anchor == position.anchor && target == current
         }) { deleteBookmark(existing.id) }
@@ -367,14 +373,17 @@ extension ReaderState {
 
     func moveBookmark(_ direction: Int) {
         guard let path = document?.url.path, let position = filePosition else { return }
-        let semantic = position.markdownPassage != nil && semanticBookmarks(at: path)
-        let items = bookmarks.filter { $0.path == path }.sorted {
-            bookmarkPrecedes($0.position, $1.position, path: path, semantic: semantic)
+        let fileBookmarks = bookmarks.filter { $0.path == path }
+        let semantic = position.markdownPassage != nil && Format.detect(path) == .markdown
+            && fileBookmarks.allSatisfy { $0.position.markdownPassage != nil }
+        func precedes(_ first: ReadingPosition, _ second: ReadingPosition) -> Bool {
+            ReaderBookmark.precedes(first, second, path: path, semantic: semantic, reader: self)
         }
+        let items = fileBookmarks.sorted { precedes($0.position, $1.position) }
         let otherPositions = items.filter { !samePDFBookmarkPosition($0.position, position, path: path) }
         let candidates = otherPositions.isEmpty ? items : otherPositions
-        let next = direction > 0 ? candidates.first { bookmarkPrecedes(position, $0.position, path: path, semantic: semantic) } ?? candidates.first
-            : candidates.last { bookmarkPrecedes($0.position, position, path: path, semantic: semantic) } ?? candidates.last
+        let next = direction > 0 ? candidates.first { precedes(position, $0.position) } ?? candidates.first
+            : candidates.last { precedes($0.position, position) } ?? candidates.last
         if let next { openBookmark(next) }
     }
 
@@ -722,32 +731,60 @@ struct NativeContentsTree: NSViewRepresentable {
 }
 
 struct BookmarkBrowser: View {
+    let openBookmark: (ReaderBookmark) -> Void
     @AppStorage("bookmarks") private var data = Data()
     @AppStorage("language") private var language = "system"
     @State private var query = ""
-    @Environment(\.openWindow) private var openWindow
-    private var items: [ReaderBookmark] {
-        ((try? JSONDecoder().decode([ReaderBookmark].self, from: data)) ?? [])
-            .filter { query.isEmpty || ($0.title + " " + $0.path).localizedCaseInsensitiveContains(query) }
-            .sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
-    }
+    @State private var sortByName = true
+
     var body: some View {
         let _ = language
+        let items = ReaderBookmark.sorted(ReaderBookmark.decode(data), byName: sortByName)
+            .filter { query.isEmpty || ($0.title + " " + $0.path).localizedCaseInsensitiveContains(query) }
         VStack {
             TextField(L("Search Bookmarks"), text: $query).textFieldStyle(.roundedBorder)
-            List(items) { bookmark in
-                Button { openWindow(id: "reader", value: WindowPayload(bookmark: bookmark)) } label: {
-                    VStack(alignment: .leading) {
-                        Text(bookmark.title)
-                        Text(URL(fileURLWithPath: bookmark.path).lastPathComponent).font(.caption).foregroundStyle(.secondary)
-                    }.frame(maxWidth: .infinity, alignment: .leading)
-                }.buttonStyle(.plain)
+            // Use the full row layout to clamp the scroll offset immediately
+            // when bookmarks change from another window.
+            ScrollView {
+                VStack(spacing: 0) {
+                    ForEach(items) { bookmark in
+                        Button { openBookmark(bookmark) } label: {
+                            VStack(alignment: .leading) {
+                                Text(bookmark.title)
+                                Text(URL(fileURLWithPath: bookmark.path).lastPathComponent)
+                                    .font(.caption).foregroundStyle(.secondary)
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(8)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .contextMenu {
+                            BookmarkActions(bookmark: bookmark, sortByName: $sortByName) {
+                                ReaderBookmark.save(ReaderBookmark.saved.filter { $0.id != bookmark.id })
+                            }
+                        }
+                        Divider()
+                    }
+                }
             }
             .overlay {
                 if items.isEmpty { Text(L("No results")).foregroundStyle(.secondary).padding() }
             }
         }.padding().frame(minWidth: 320, minHeight: 240)
         .navigationTitle(L("Bookmarks"))
+    }
+}
+
+struct BookmarkActions: View {
+    let bookmark: ReaderBookmark
+    @Binding var sortByName: Bool
+    let delete: () -> Void
+
+    var body: some View {
+        Button(L("Rename"), action: bookmark.rename)
+        Button(L("Delete"), action: delete)
+        Toggle(L("Sort by Name"), isOn: $sortByName)
     }
 }
 

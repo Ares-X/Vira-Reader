@@ -90,7 +90,7 @@
 "Close Tabs to the Right" = "关闭右侧标签页";
 "Close All Tabs" = "关闭全部标签页";
 "Save Tab Group…" = "保存标签组…";
-"Restore Tab Group…" = "恢复标签组…";
+"Manage Tab Groups\u2026" = "管理标签组…";
 "Tab Color…" = "标签页颜色…";
 "Reopen Closed Document" = "重新打开已关闭的文档";
 "Send by Email…" = "通过邮件发送…";
@@ -99,6 +99,7 @@
 "Page Thumbnails" = "页面缩略图";
 "Bookmarks" = "书签";
 "Toggle Full Screen" = "切换全屏";
+"Hide Idle Cursor in Full Screen" = "全屏时自动隐藏静止的鼠标指针";
 "Presentation" = "演示";
 "Command Palette…" = "命令面板…";
 "Ask AI…" = "询问 AI…";
@@ -503,7 +504,9 @@
 "Forget" = "从历史记录中移除";
 "Remove Missing Files" = "移除已不存在的文件记录";
 "Save Tab Group" = "保存标签组";
-"Restore Tab Group" = "恢复标签组";
+"Manage Tab Groups" = "管理标签组";
+"Rename Tab Group" = "重命名标签组";
+"Rename Bookmark" = "重命名书签";
 "Tab Color" = "标签页颜色";
 "Set" = "设置";
 "Group name" = "组名";

@@ -83,7 +83,7 @@
 "Reading Bar" = "Barra di lettura";
 "Rename File…" = "Rinomina file…";
 "Resize Image…" = "Ridimensiona immagine…";
-"Restore Tab Group…" = "Ripristina gruppo di schede…";
+"Manage Tab Groups\u2026" = "Gestisci gruppi di schede…";
 "Right to Left" = "Da destra a sinistra";
 "Rotate Left" = "Ruota a sinistra";
 "Rotate Right" = "Ruota a destra";
@@ -149,7 +149,9 @@
 "Redo" = "Ripeti";
 "Rename" = "Rinomina";
 "Rename File" = "Rinomina file";
-"Restore Tab Group" = "Ripristina gruppo di schede";
+"Manage Tab Groups" = "Gestisci gruppi di schede";
+"Rename Tab Group" = "Rinomina gruppo di schede";
+"Rename Bookmark" = "Rinomina segnalibro";
 "Save Tab Group" = "Salva gruppo di schede";
 "Search" = "Cerca";
 "Set" = "Imposta";

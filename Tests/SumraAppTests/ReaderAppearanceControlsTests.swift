@@ -548,12 +548,13 @@ final class ReaderAppearanceControlsTests: XCTestCase {
         defaults.removeObject(forKey: "customThemes")
         defaults.removeObject(forKey: "customCommands")
         let state = ReaderState(recordsHistory: false)
+        state.document = ReadingDocument(url: URL(fileURLWithPath: "/custom-theme.txt"), content: .text("Theme fixture"))
         state.customBackgroundColor = 0x123456
         inspectModal { content in
             let editor = try XCTUnwrap(self.descendants(content, of: ReaderThemeEditorView.self).first)
             editor.name.stringValue = "My Paper"
-            editor.text.hex.stringValue = "#112233"
-            editor.paper.hex.stringValue = "#FFFFFF"
+            editor.text.hex.stringValue = "#FFFFFF"
+            editor.paper.hex.stringValue = "#112233"
             editor.link.hex.stringValue = "#3366CC"
             XCTAssertTrue(editor.isValid)
         }
@@ -561,17 +562,23 @@ final class ReaderAppearanceControlsTests: XCTestCase {
         let theme = try XCTUnwrap(ReaderTheme.resolve(state.theme))
         XCTAssertTrue(theme.isCustom)
         XCTAssertEqual(theme.name, "My Paper")
-        XCTAssertEqual(theme.text, 0x112233); XCTAssertEqual(theme.background, 0xffffff); XCTAssertEqual(theme.link, 0x3366cc)
+        XCTAssertEqual(theme.text, 0xffffff); XCTAssertEqual(theme.background, 0x112233); XCTAssertEqual(theme.link, 0x3366cc)
         XCTAssertNil(state.customBackgroundColor, "Selecting a complete theme must reveal its palette")
         inspectModal { content in
             let editor = try XCTUnwrap(self.descendants(content, of: ReaderThemeEditorView.self).first)
-            editor.name.stringValue = "Edited Paper"; editor.paper.hex.stringValue = "#EFE8DD"
+            editor.name.stringValue = "Edited Paper"
+            editor.text.hex.stringValue = "#112233"
+            editor.paper.hex.stringValue = "#EFE8DD"
         }
         state.editTheme(theme)
         XCTAssertEqual(state.theme, theme.id)
         XCTAssertEqual(ReaderTheme.custom().count, 1)
         let edited = try XCTUnwrap(ReaderTheme.resolve(theme.id))
         XCTAssertEqual(edited.name, "Edited Paper"); XCTAssertEqual(state.palette.background, 0xefe8dd)
+        for expected in ["dark", theme.id, "dark", theme.id] {
+            ReaderMenuCommand.toggleLightDark.run(state)
+            XCTAssertEqual(state.theme, expected)
+        }
         inspectModal(response: .alertThirdButtonReturn) { _ in }
         state.editTheme(edited)
         XCTAssertEqual(state.theme, "light"); XCTAssertTrue(ReaderTheme.custom().isEmpty)

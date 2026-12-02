@@ -83,7 +83,7 @@
 "Reading Bar" = "Barra de Lectura";
 "Rename File…" = "Renombrar archivo…";
 "Resize Image…" = "Cambiar tamaño de imagen…";
-"Restore Tab Group…" = "Restaurar grupo de pestañas…";
+"Manage Tab Groups\u2026" = "Gestionar grupos de pestañas…";
 "Right to Left" = "De derecha a izquierda";
 "Rotate Left" = "Girar a la izquierda";
 "Rotate Right" = "Girar a la derecha";
@@ -149,7 +149,9 @@
 "Redo" = "Rehacer";
 "Rename" = "Renombrar";
 "Rename File" = "Renombrar archivo";
-"Restore Tab Group" = "Restaurar grupo de pestañas";
+"Manage Tab Groups" = "Gestionar grupos de pestañas";
+"Rename Tab Group" = "Renombrar grupo de pestañas";
+"Rename Bookmark" = "Renombrar marcador";
 "Save Tab Group" = "Guardar grupo de pestañas";
 "Search" = "Buscar";
 "Set" = "Establecer";

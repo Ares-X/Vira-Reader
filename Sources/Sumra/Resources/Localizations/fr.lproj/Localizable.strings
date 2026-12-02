@@ -83,7 +83,7 @@
 "Reading Bar" = "Barre de lecture";
 "Rename File…" = "Renommer le fichier…";
 "Resize Image…" = "Redimensionner l'image…";
-"Restore Tab Group…" = "Restaurer le groupe d'onglets…";
+"Manage Tab Groups\u2026" = "Gérer les groupes d’onglets…";
 "Right to Left" = "De droite à gauche";
 "Rotate Left" = "Rotation vers la gauche";
 "Rotate Right" = "Rotation vers la droite";
@@ -149,7 +149,9 @@
 "Redo" = "Rétablir";
 "Rename" = "Renommer";
 "Rename File" = "Renommer le fichier";
-"Restore Tab Group" = "Restaurer le groupe d'onglets";
+"Manage Tab Groups" = "Gérer les groupes d’onglets";
+"Rename Tab Group" = "Renommer le groupe d’onglets";
+"Rename Bookmark" = "Renommer le signet";
 "Save Tab Group" = "Enregistrer le groupe d'onglets";
 "Search" = "Rechercher";
 "Set" = "Définir";

@@ -3,6 +3,8 @@
 Vira Reader supports inverse search from a PDF to its source and forward search from an
 editor source position to the PDF. Compile with SyncTeX enabled and keep the
 `.synctex` or `.synctex.gz` index beside the output PDF.
+Inverse search also supports legacy version 1 `.pdfsync` indices, including
+files with Windows CRLF line endings.
 
 The existing `sumra` URL scheme is retained after the Vira Reader rename so editor configurations continue to use the same protocol. Editors invoke forward search through the macOS URL handler:
 
