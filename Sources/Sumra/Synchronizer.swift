@@ -31,7 +31,7 @@ struct PDFSyncIndex {
     let points: [Point]
 
     init(text: String, directory: URL, pageCount: Int) throws {
-        let rows = text.split(whereSeparator: { $0 == "\r" || $0 == "\n" || $0 == "\0" }).map(String.init)
+        let rows = text.split(whereSeparator: { $0 == "\r" || $0 == "\n" || $0 == "\r\n" || $0 == "\0" }).map(String.init)
         guard rows.count >= 2, rows[1].split(whereSeparator: \.isWhitespace).map(String.init) == ["version", "1"] else {
             throw ReadError("Invalid .pdfsync preamble: expected version 1")
         }

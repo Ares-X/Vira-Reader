@@ -296,8 +296,14 @@ fileprivate final class RasterDocument {
         }
     }
     func outline() throws -> [ContentsItem] {
-        if let native { return try native.outline() }
-        guard format == .comic else { return [] }
+        guard isImageCollection else { return try native?.outline() ?? [] }
+        if format != .comic {
+            let name = url.lastPathComponent, pageCount = count
+            return (0..<pageCount).map { page in
+                let title = pageCount == 1 ? name : name + " · " + String(format: L("Page %d"), page + 1)
+                return ContentsItem(title: title, target: "#page=\(page + 1)", page: page)
+            }
+        }
         var outline = [ContentsItem](), folders = Set<String>()
         // These are the same naturally sorted names used to paint pages.
         // Directory metadata supplies Contents without reading image bytes.
@@ -310,11 +316,12 @@ fileprivate final class RasterDocument {
                     outline.append(ContentsItem(title: String(title), target: "#page=\(page + 1)", depth: depth, page: page))
                 }
             }
+            outline.append(ContentsItem(title: String(parts.last!), target: "#page=\(page + 1)", depth: parts.count - 1, page: page))
         }
         return outline
     }
-    func comicPage(_ target: String) -> Int? {
-        guard format == .comic, target.hasPrefix("#page=") else { return nil }
+    func imageCollectionPage(_ target: String) -> Int? {
+        guard isImageCollection, target.hasPrefix("#page=") else { return nil }
         return Int(target.dropFirst(6)).map { $0 - 1 }
     }
     func relayout(_ style: RasterStyle) throws -> Int? {
@@ -355,17 +362,17 @@ fileprivate final class RasterDocument {
         return (try Data(contentsOf: url), url.lastPathComponent)
     }
     func pdfImage(_ page: Int) throws -> (Data, CGSize) {
-        let original = try originalData(page)
-        let input = source ?? CGImageSourceCreateWithData(original.data as CFData, nil)
+        let original = source == nil ? try originalData(page) : nil
+        let input = source ?? original.flatMap { CGImageSourceCreateWithData($0.data as CFData, nil) }
         let size = try input.flatMap { Self.imageBounds($0, index: names.isEmpty ? page : 0, physical: true)?.size } ?? bounds(page).size
         if let input,
            !names.isEmpty || CGImageSourceGetCount(input) == 1,
            let type = CGImageSourceGetType(input) as String?, ["public.jpeg", "public.jpeg-2000", "public.png"].contains(type) {
-            return (original.data, size)
+            return (try (original ?? originalData(page)).data, size)
         }
         // Multi-frame and platform-only formats use the existing original-size
         // decoder and lossless PNG, with no rendering-size resampling or cache.
-        return (try ReaderImages.encoded(editableImage(page).image, extension: "png"), size)
+        return (try ReaderImages.encoded(editableImage(page, original: original, input: input).image, extension: "png"), size)
     }
     static func writeImages(count: Int, to destination: URL,
                             page: @escaping (Int) throws -> (RasterDocument, Int)) throws {
@@ -379,8 +386,9 @@ fileprivate final class RasterDocument {
             // A present but broken native engine still reports its actual failure.
             let pageSize: (Int) throws -> CGSize = { index in
                 let (document, number) = try page(index)
-                if let source = document.source,
-                   let bounds = Self.imageBounds(source, index: number, physical: true) { return bounds.size }
+                if let source = document.source {
+                    return try Self.imageBounds(source, index: number, physical: true)?.size ?? document.bounds(number).size
+                }
                 let data = try document.originalData(number).data
                 if let source = CGImageSourceCreateWithData(data as CFData, nil),
                    let bounds = Self.imageBounds(source, index: document.names.isEmpty ? number : 0, physical: true) { return bounds.size }
@@ -389,14 +397,22 @@ fileprivate final class RasterDocument {
             try PDFTools.writeImages(count: count, to: destination, pageSize: pageSize) { index in
                 try Task.checkCancellation()
                 let (document, number) = try page(index)
+                if let source = document.source {
+                    return try document.editableImage(number, original: nil, input: source).image
+                }
                 return try document.editableImage(number).image
             }
         }
     }
     func editableImage(_ page: Int) throws -> (image: CGImage, original: (data: Data, filename: String)?, dpi: Double) {
         let original = isImageCollection ? try originalData(page) : nil
+        let input = native == nil ? source ?? original.flatMap { CGImageSourceCreateWithData($0.data as CFData, nil) } : nil
+        return try editableImage(page, original: original, input: input)
+    }
+    private func editableImage(_ page: Int, original: (data: Data, filename: String)?, input: CGImageSource?) throws
+        -> (image: CGImage, original: (data: Data, filename: String)?, dpi: Double) {
         var dpi = 72.0
-        if native == nil, let original, let input = source ?? CGImageSourceCreateWithData(original.data as CFData, nil),
+        if native == nil, let input,
            let bounds = Self.imageBounds(input, index: names.isEmpty ? page : 0) {
             let index = names.isEmpty ? page : 0
             let properties = CGImageSourceCopyPropertiesAtIndex(input, index, nil) as? [CFString: Any]
@@ -425,7 +441,7 @@ fileprivate final class RasterDocument {
                 if let image = try withComicNative(page, data: original.data, engine: engine, { try originalImage($0, page: 0) }) { return (image, original, dpi) }
             }
         }
-        let bounds = try bounds(page), width = original == nil ? bounds.width * 2 : bounds.width
+        let bounds = try bounds(page), width = isImageCollection ? bounds.width : bounds.width * 2
         let bitmap = try image(prepareImage(page, width: Int(ceil(width))), cancellation: nil)
         return (bitmap, original, original == nil ? Double(bitmap.width) * 72 / Double(bounds.width) : dpi)
     }
@@ -1156,7 +1172,7 @@ actor Pages {
         return try native.outline().map { item in
             let destination = item.target.isEmpty ? nil : try native.pdfResolveDestination(item.target, pdfCoordinates: true)
             let url = item.target.lowercased().hasPrefix("file:")
-                ? NativePDFActions.fileTarget(item.target, relativeTo: document.url)?.url.absoluteString
+                ? NativePDFActions.fileTarget(item.target, relativeTo: document.url).map { $0.url.absoluteString + ($0.fragment ?? "") }
                 : (!item.target.isEmpty && !item.target.hasPrefix("#") ? item.target : nil)
             return .init(title: item.title, depth: item.depth, page: destination?.page ?? item.page,
                 x: destination?.x, y: destination?.y, zoom: destination?.zoom, url: url)
@@ -1985,7 +2001,7 @@ actor Pages {
         return (outline, document.native?.reflowable == true, document.native?.hasText == true)
     }
     func outlinePage(_ target: String) throws -> Int? {
-        try document.comicPage(target) ?? document.native?.resolve(target)?.page
+        try document.imageCollectionPage(target) ?? document.native?.resolve(target)?.page
     }
     func position(page: Int, x: Double? = nil, y: Double? = nil, passage: NativePassage? = nil, viewport: CGSize? = nil) throws -> ReadingPosition {
         try Task.checkCancellation()
@@ -2051,7 +2067,7 @@ actor Pages {
     }
     func resolve(_ href: String, from current: ReadingPosition? = nil, viewport: CGSize? = nil) throws -> ReadingPosition? {
         try Task.checkCancellation()
-        if let page = document.comicPage(href) { return try position(page: page) }
+        if let page = document.imageCollectionPage(href) { return try position(page: page) }
         var href = href
         if document.format == .markdown || document.format == .html,
            let target = fileTarget(href, relativeTo: document.url) {
@@ -4070,7 +4086,7 @@ private struct ReaderKeyboardFocus: ViewModifier {
                 selections.speechPage = state.pageLocation(state.page)
                 if selected {
                     let fragment = RasterSpeechSelection(selections.values)
-                    if fragment.text.isEmpty { state.status = L("Select text to read aloud") }
+                    if fragment.text.isEmpty { state.showStatusNotice(L("Select text to read aloud")) }
                     else { state.readText(fragment.text); selections.spokenSelection = fragment }
                 } else {
                     do {
@@ -4078,7 +4094,7 @@ private struct ReaderKeyboardFocus: ViewModifier {
                         let focus = cursor ? selections.keyboardFocus : nil
                         let point = cursor && focus == nil ? selections.cursor : nil
                         if command.action == .readAloudFromCursor, focus == nil, point == nil {
-                            state.status = "Place the text cursor before reading aloud"; return
+                            state.showStatusNotice(L("Place the text cursor before reading aloud")); return
                         }
                         let page = focus?.page ?? point?.page ?? state.pageLocation(state.page)
                         let fragment = try await pages.speechFragment(page, visible: selections.visibleBounds[page], offset: focus?.offset, point: point?.point)
@@ -6769,7 +6785,7 @@ struct NativeReadingAccessibilitySnapshot {
                     panel.hidesOnDeactivate = true; panel.hasShadow = true; panel.contentView = view
                     preview = panel
                     window.addChildWindow(panel, ordered: .above)
-                } catch { if !Task.isCancelled, state?.document?.id == documentID { state?.status = error.localizedDescription } }
+                } catch { if !Task.isCancelled, state?.document?.id == documentID { state?.showStatusNotice(error.localizedDescription) } }
             }
         }
         static func linkPreviewFrame(size: CGSize, anchor: CGRect, visibleFrame: CGRect) -> CGRect {

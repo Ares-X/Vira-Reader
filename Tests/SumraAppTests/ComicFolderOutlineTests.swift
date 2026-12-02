@@ -83,10 +83,10 @@ final class ComicFolderOutlineTests: XCTestCase {
         let outline = try await book.prepare().outline
         let count = await book.count
         XCTAssertEqual(count, 5)
-        XCTAssertEqual(outline.map(\.title), ["漫画", "Chapter 2", "Part 3", "Chapter 10"])
-        XCTAssertEqual(outline.map(\.depth), [0, 1, 2, 1])
-        XCTAssertEqual(outline.map(\.page), [0, 0, 2, 3])
-        for (entry, width) in zip(outline, [30.0, 30.0, 50.0, 90.0]) {
+        XCTAssertEqual(outline.map(\.title), ["漫画", "Chapter 2", "2.png", "10.png", "Part 3", "1.png", "Chapter 10", "2.png", "10.png"])
+        XCTAssertEqual(outline.map(\.depth), [0, 1, 2, 2, 2, 3, 1, 2, 2])
+        XCTAssertEqual(outline.map(\.page), [0, 0, 0, 1, 2, 2, 3, 3, 4])
+        for (entry, width) in zip(outline, [30.0, 30.0, 30.0, 40.0, 50.0, 50.0, 90.0, 90.0, 100.0]) {
             let destination = try await book.resolve(entry.target)
             let position = try XCTUnwrap(destination)
             let bounds = try await book.bounds(position.page)
@@ -97,15 +97,33 @@ final class ComicFolderOutlineTests: XCTestCase {
         }
     }
 
-    func testFlatArchiveHasNoInventedImageContents() async throws {
+    func testFlatArchiveAndImageFolderListFilenamesInReadingOrder() async throws {
         let directory = try TemporaryDirectory()
         defer { withExtendedLifetime(directory) {} }
         let input = try fixture(in: directory.url, images: [("10.png", 40), ("2.png", 30)],
             extras: ["Notes/readme.txt"])
-        let book = try Pages(input, format: .comic)
-        let count = await book.count, outline = try await book.prepare().outline
-        XCTAssertEqual(count, 2)
-        XCTAssertTrue(outline.isEmpty)
+        for source in [input, directory.url] {
+            let book = try Pages(source, format: .comic)
+            let count = await book.count, outline = try await book.prepare().outline
+            XCTAssertEqual(count, 2)
+            XCTAssertEqual(outline.map(\.title), ["2.png", "10.png"])
+            XCTAssertEqual(outline.map(\.page), [0, 1])
+            let destination = try await book.resolve(outline[1].target)
+            let page = try XCTUnwrap(destination?.page)
+            let bounds = try await book.bounds(page)
+            XCTAssertEqual(bounds.width, 40, accuracy: 0.01)
+        }
+    }
+
+    func testStandaloneImageContentsUsesSourceFilename() async throws {
+        let directory = try TemporaryDirectory()
+        defer { withExtendedLifetime(directory) {} }
+        _ = try fixture(in: directory.url, images: [("Poster.png", 30)])
+        let book = try Pages(directory.url.appendingPathComponent("Poster.png"), format: .image)
+        let item = try await book.prepare().outline.first
+        XCTAssertEqual(item?.title, "Poster.png")
+        let destination = try await book.resolve(XCTUnwrap(item?.target))
+        XCTAssertEqual(destination?.page, 0)
     }
 
     func testFolderPagesKeepTheirExistingIndicesWhenRootImagesArePresent() async throws {
@@ -115,9 +133,9 @@ final class ComicFolderOutlineTests: XCTestCase {
             ("Chapter 10/1.png", 40)])
         let book = try Pages(input, format: .comic)
         let outline = try await book.prepare().outline
-        XCTAssertEqual(outline.map(\.title), ["Chapter 2", "Chapter 10"])
-        XCTAssertEqual(outline.map(\.page), [1, 2])
-        let destination = try await book.resolve(outline[1].target)
+        XCTAssertEqual(outline.map(\.title), ["0.png", "Chapter 2", "2.png", "Chapter 10", "1.png"])
+        XCTAssertEqual(outline.map(\.page), [0, 1, 1, 2, 2])
+        let destination = try await book.resolve(outline[3].target)
         XCTAssertEqual(destination?.page, 2)
     }
 
@@ -154,10 +172,10 @@ final class ComicFolderOutlineTests: XCTestCase {
         let outline = try await book.prepare().outline
         let count = await book.count
         XCTAssertEqual(count, 4)
-        XCTAssertEqual(outline.map(\.title), ["Sample", "Chapter 2", "Part 3", "Chapter 10"])
-        XCTAssertEqual(outline.map(\.depth), [0, 1, 2, 1])
-        XCTAssertEqual(outline.map(\.page), [0, 0, 2, 3])
-        for (entry, width) in zip(outline, [30.0, 30.0, 50.0, 90.0]) {
+        XCTAssertEqual(outline.map(\.title), ["Sample", "Chapter 2", "2.png", "10.png", "Part 3", "1.png", "Chapter 10", "1.png"])
+        XCTAssertEqual(outline.map(\.depth), [0, 1, 2, 2, 2, 3, 1, 2])
+        XCTAssertEqual(outline.map(\.page), [0, 0, 0, 1, 2, 2, 3, 3])
+        for (entry, width) in zip(outline, [30.0, 30.0, 30.0, 40.0, 50.0, 50.0, 90.0, 90.0]) {
             let destination = try await book.resolve(entry.target)
             let position = try XCTUnwrap(destination)
             let bounds = try await book.bounds(position.page)

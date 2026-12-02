@@ -46,10 +46,20 @@ final class NativePDFClipboard {
         let image = annotation.type == "Stamp" ? try await pages.pdfStampImage(page: page, id: selected.id) : nil
         guard state.document?.id == documentID, state.nativePDF === pages, state.editRevision == revision,
               !cut || state.canEditPDF else { return false }
-        current = try .init(annotation, page: page, state: state, pages: pages, cut: cut, image: image)
-        state.status = L(cut ? "Annotation ready to move; paste to finish" : "Annotation copied")
+        let clipboard = try NativePDFClipboard(annotation, page: page, state: state, pages: pages, cut: cut, image: image)
+        current?.clearCutStatus(in: current?.cutState)
+        current = clipboard
+        if cut { state.status = L("Annotation ready to move; paste to finish") }
+        else { state.showStatusNotice(L("Annotation copied")) }
         return true
     }
+
+    private func clearCutStatus(in source: ReaderState?) {
+        guard let source, source.document?.id == documentID,
+              source.status == L("Annotation ready to move; paste to finish") else { return }
+        source.status = ""
+    }
+
     func creation(page: Int, at point: CGPoint) -> PDFAnnotationCreation {
         let source = annotation, bounds = source.copyBounds
         let dx = point.x-bounds.minX, dy = point.y-bounds.minY
@@ -101,7 +111,7 @@ final class NativePDFClipboard {
         let sameDocument = sourcePages === pages && source?.document?.id == documentID
         let result = try await pages.pdfPasteAnnotation(creation(page: page, at: point), removing: sameDocument ? cut : nil)
         pasted = true
-        if source?.status == L("Annotation ready to move; paste to finish") { source?.status = "" }
+        clearCutStatus(in: source)
         // The destination already changed. Publish its dirty state and render
         // before a separate document's deletion can fail.
         if state.document?.id == targetID {
@@ -123,7 +133,7 @@ final class NativePDFClipboard {
             }
         }
         if state.document?.id == targetID {
-            state.status = L(source != nil && !removedSource ? "Annotation pasted as a copy" : "Annotation pasted")
+            state.showStatusNotice(L(source != nil && !removedSource ? "Annotation pasted as a copy" : "Annotation pasted"))
         }
     }
 }

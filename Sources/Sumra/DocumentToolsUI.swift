@@ -304,7 +304,7 @@ extension ReaderState {
                 } else { files = try await pages.pdfAttachmentMetadata() }
                 let source = pages.pdfSourceURL
                 guard current() else { return }
-                guard selected != nil || !files.isEmpty else { status = L("This PDF has no embedded files"); return }
+                guard selected != nil || !files.isEmpty else { showStatusNotice(L("This PDF has no embedded files")); return }
                 let alert = NSAlert(); alert.messageText = L("Embedded Files")
                 let screenWidth = (window?.screen ?? NSScreen.main)?.visibleFrame.width ?? 800
                 let availableWidth = min(screenWidth - 160, max(120, (window?.frame.width ?? screenWidth) - 80))
@@ -522,7 +522,7 @@ extension ReaderState {
                 if tool == .attachments {
                     let attachments = try await pages.pdfAttachmentMetadata()
                     guard current() else { return }
-                    guard !attachments.isEmpty else { status = L("This PDF has no embedded files"); return }
+                    guard !attachments.isEmpty else { showStatusNotice(L("This PDF has no embedded files")); return }
                     let panel = NSOpenPanel()
                     panel.canChooseFiles = false; panel.canChooseDirectories = true; panel.canCreateDirectories = true
                     guard panel.runModal() == .OK, current(), let folder = panel.url else { return }
@@ -542,7 +542,7 @@ extension ReaderState {
                         guard current() else { return }
                         completed += 1
                     }
-                    if completed > 0 { status = L("Attachments exported") }
+                    if completed > 0 { showStatusNotice(L("Attachments exported")) }
                     return
                 }
                 var indices = [Int]()
@@ -576,7 +576,7 @@ extension ReaderState {
                         guard current() else { return }
                         completedImages += 1
                     }
-                    status = String(format: L("Exported %d page images"), completedImages)
+                    showStatusNotice(String(format: L("Exported %d page images"), completedImages))
                     return
                 }
                 let suffix = tool == .text ? "txt" : tool == .outline ? "json" : "xmp"
@@ -602,7 +602,7 @@ extension ReaderState {
                     }
                     try await Task.detached(priority: .userInitiated) { try data.write(to: destination, options: .atomic) }.value
                 }
-                if current() { status = String(format: L("Saved %@"), destination.lastPathComponent) }
+                if current() { showStatusNotice(String(format: L("Saved %@"), destination.lastPathComponent)) }
             } catch {
                 if current() {
                     self.error = tool == .render
@@ -648,7 +648,10 @@ extension ReaderState {
                 try await pages.pdfSignCopy(to: destination, password: documentPassword, identity: options.identity,
                     fieldName: options.field, page: options.page, bounds: options.bounds,
                     reason: options.reason, location: options.location, image: options.image, appearance: options.appearance)
-                if current() { status = String(format: L("Saved %@"), destination.lastPathComponent) }
+                if current() {
+                    if status == L("Signing PDF…") { status = "" }
+                    showStatusNotice(String(format: L("Saved %@"), destination.lastPathComponent))
+                }
             } catch { if current() { status = ""; self.error = error.localizedDescription } }
         }
     }
@@ -762,7 +765,7 @@ extension ReaderState {
                     try NativePDFOutput.write(snapshot: snapshot, password: inputPassword, operation: operation, to: destination,
                         originalSources: originalSources, invalidateSignatures: invalidateSignatures)
                 }.value
-                if current() { status = String(format: L("Saved %@"), destination.lastPathComponent) }
+                if current() { showStatusNotice(String(format: L("Saved %@"), destination.lastPathComponent)) }
             } catch { if current() { self.error = error.localizedDescription } }
         }
     }

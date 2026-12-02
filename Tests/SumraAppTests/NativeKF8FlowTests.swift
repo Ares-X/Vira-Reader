@@ -107,6 +107,29 @@ final class NativeKF8FlowTests: XCTestCase {
         withExtendedLifetime(directory) {}
     }
 
+    func testKF8ContentsUsesAuthoredTitlesAndResolvesAcrossTheSpineAfterReflow() async throws {
+        let directory = try TemporaryDirectory()
+        let source = directory.url.appendingPathComponent("indexed.azw3")
+        try book(multipleParts: true, withContents: true).write(to: source)
+        let document = try ReadingDocument.open(source, deferReflowLayout: true)
+        defer { withExtendedLifetime((directory, document)) {} }
+        guard case .pages(let pages) = document.content else { return XCTFail("KF8 must open in the native reader") }
+        let outline = try await pages.prepare().outline
+        XCTAssertEqual(outline.map(\.title), ["Opening & front", "第二部"])
+        XCTAssertEqual(outline.map(\.depth), [0, 1])
+        XCTAssertEqual(outline.map(\.chapter), [0, 1])
+        for width in [640.0, 360.0] {
+            _ = try await pages.relayout(fontSize: 17, lineHeight: 1.2, margin: 16, font: "system", theme: "light",
+                                         pageSize: CGSize(width: width, height: 600))
+            for (entry, expected) in zip(outline, ["EARLIER LIST", "LATER LIST"]) {
+                let destination = try await pages.resolve(entry.target)
+                let page = try XCTUnwrap(destination?.page)
+                let text = try await pages.text(page)
+                XCTAssertTrue(text.contains(expected), text)
+            }
+        }
+    }
+
     private func colorCounts(_ image: CGImage) throws -> (red: Int, green: Int, redMaximum: UInt8, greenMaximum: UInt8) {
         // Compare source and page pixels in the same explicit color space.
         // AppKit's deviceRGB conversion changes saturated channel values.
@@ -167,31 +190,29 @@ final class NativeKF8FlowTests: XCTestCase {
         return Data(bytes)
     }
 
-    // A real one-entry TAGX/INDX pair for either the skeleton or division table.
-    private func index(name: String, values: [Int], skeleton: Bool, additional: [(String, [Int])] = []) -> [Data] {
+    private func index(_ records: [(String, [Int])], tags: [UInt8], control: UInt8, strings: [Data] = []) -> [Data] {
         var top = Data(repeating: 0, count: 192), entries = Data(repeating: 0, count: 192)
         top.replaceSubrange(0..<4, with: Data("INDX".utf8))
         entries.replaceSubrange(0..<4, with: Data("INDX".utf8))
         put(192, at: 4, in: &top); put(1, at: 24, in: &top)
+        put(strings.count, at: 52, in: &top)
         var tagx = Data("TAGX".utf8) + Data(repeating: 0, count: 8)
-        let tags: [UInt8] = skeleton ? [1, 1, 1, 0, 6, 2, 2, 0, 0, 0, 0, 1]
-                                     : [2, 1, 1, 0, 3, 1, 2, 0, 4, 1, 4, 0, 6, 2, 8, 0, 0, 0, 0, 1]
         put(12 + tags.count, at: 4, in: &tagx); put(1, at: 8, in: &tagx)
         tagx.append(contentsOf: tags); top.append(tagx)
         var offsets = [Int]()
-        for (name, values) in [(name, values)] + additional {
+        for (name, values) in records {
             offsets.append(entries.count)
             entries.append(UInt8(name.utf8.count)); entries.append(Data(name.utf8))
-            entries.append(skeleton ? 3 : 15)
+            entries.append(control)
             for value in values { entries.append(variable(value)) }
         }
         put(entries.count, at: 20, in: &entries); put(offsets.count, at: 24, in: &entries)
         entries.append(Data("IDXT".utf8))
         for offset in offsets { entries.append(contentsOf: [UInt8(offset >> 8), UInt8(offset & 255)]) }
-        return [top, entries]
+        return [top, entries] + strings
     }
 
-    private func book(multipleParts: Bool = false, twoImages: Bool = false) throws -> Data {
+    private func book(multipleParts: Bool = false, twoImages: Bool = false, withContents: Bool = false) throws -> Data {
         let skeleton = "<html><head><style>@page{margin:0}body{margin:16px}p{margin:12px 0}</style></head><body></body></html>"
         let fragment = (multipleParts ? "<ol><li>EARLIER LIST</li></ol>" : "") + "<p>BEFORE SVG IMAGE</p><p><img width='180' height='180' src='kindle:flow:0001?mime=image/svg+xml'/></p><p>AFTER SVG IMAGE</p>"
         let images = twoImages
@@ -215,12 +236,24 @@ final class NativeKF8FlowTests: XCTestCase {
         put(0, at: 12, in: &fdst); put(raw.count, at: 16, in: &fdst)
         put(raw.count, at: 20, in: &fdst); put(text.count, at: 24, in: &fdst)
         var records = [header, text, fdst]
-        records += index(name: String(insertion), values: [0, 0, 0, 0, fragment.utf8.count], skeleton: false,
-            additional: multipleParts ? [(String(laterInsertion), [0, 1, 1, 0, laterFragment.utf8.count])] : [])
-        records += index(name: "part", values: [1, 0, skeleton.utf8.count], skeleton: true,
-            additional: multipleParts ? [("later", [1, laterStart, laterSkeleton.utf8.count])] : [])
+        var fragments = [(String(insertion), [0, 0, 0, 0, fragment.utf8.count])]
+        var skeletons = [("part", [1, 0, skeleton.utf8.count])]
+        if multipleParts {
+            fragments.append((String(laterInsertion), [0, 1, 1, 0, laterFragment.utf8.count]))
+            skeletons.append(("later", [1, laterStart, laterSkeleton.utf8.count]))
+        }
+        records += index(fragments, tags: [2, 1, 1, 0, 3, 1, 2, 0, 4, 1, 4, 0, 6, 2, 8, 0, 0, 0, 0, 1], control: 15)
+        records += index(skeletons, tags: [1, 1, 1, 0, 6, 2, 2, 0, 0, 0, 0, 1], control: 3)
         records.append(try png())
         if twoImages { records.append(try png(red: 0, green: 1)) }
+        if withContents {
+            put(records.count, at: 244, in: &records[0])
+            let first = Data("Opening & front".utf8), second = Data("第二部".utf8)
+            let firstLabel = variable(first.count) + first
+            let labels = firstLabel + variable(second.count) + second
+            records += index([("00", [0, 0, 0, 0]), ("01", [firstLabel.count, 1, 1, 0])],
+                             tags: [3, 1, 1, 0, 4, 1, 2, 0, 6, 2, 4, 0, 0, 0, 0, 1], control: 7, strings: [labels])
+        }
         var pdb = Data(repeating: 0, count: 78 + 8 * records.count + 2)
         pdb.replaceSubrange(60..<68, with: Data("BOOKMOBI".utf8)); put(records.count, at: 76, size: 2, in: &pdb)
         for (i, record) in records.enumerated() { put(pdb.count, at: 78 + i * 8, in: &pdb); pdb.append(record) }

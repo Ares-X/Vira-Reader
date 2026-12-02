@@ -83,7 +83,7 @@
 "Reading Bar" = "Barra de Leitura";
 "Rename File…" = "Renomear Ficheiro…";
 "Resize Image…" = "Redimensionar Imagem…";
-"Restore Tab Group…" = "Restaurar Grupo de Separadores…";
+"Manage Tab Groups\u2026" = "Gerir Grupos de Separadores…";
 "Right to Left" = "Direita para esquerda";
 "Rotate Left" = "Rodar à esquerda";
 "Rotate Right" = "Rodar à direita";
@@ -149,7 +149,9 @@
 "Redo" = "Refazer";
 "Rename" = "Mudar nome";
 "Rename File" = "Renomear Ficheiro";
-"Restore Tab Group" = "Restaurar Grupo de Separadores";
+"Manage Tab Groups" = "Gerir Grupos de Separadores";
+"Rename Tab Group" = "Mudar o Nome do Grupo de Separadores";
+"Rename Bookmark" = "Mudar o Nome do Marcador";
 "Save Tab Group" = "Guardar grupo de separadores";
 "Search" = "Procurar";
 "Set" = "Definir";

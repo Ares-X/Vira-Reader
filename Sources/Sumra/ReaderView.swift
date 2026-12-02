@@ -12,7 +12,10 @@ struct ReaderView: View {
     @AppStorage("findFloating") private var findFloating = false
     @AppStorage("sidebarRight") private var sidebarRight = false
     @AppStorage("progressDisplayMode") private var progressDisplayMode = ReaderToolbarDisplayMode.auto
+    @AppStorage("hideIdleCursorInFullscreen") private var hideIdleCursorInFullscreen = false
     @FocusState private var sidebarFocused: Bool
+    @State private var thumbnailFocus = ReaderListFocus()
+    @State private var thumbnailSelection: Int?
     @State private var initialNativeCanvas: (document: UUID, bounds: CGRect, position: ReadingPosition)?
     @State private var initialNativeViewport: (document: UUID, size: CGSize)?
     @State private var fullscreenMenuInset: CGFloat = 0
@@ -86,12 +89,31 @@ struct ReaderView: View {
                 ReaderProgressFooter(state: state, floating: state.usesFloatingChrome).id(state.document?.id)
             }
         }
+        .overlay(alignment: .bottom) {
+            if !state.presentation, let notice = state.visibleStatusNotice {
+                Text(notice)
+                    .font(.callout)
+                    .lineLimit(2)
+                    .padding(.horizontal, 12).padding(.vertical, 8)
+                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8))
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 8 + bottomStatusHeight + (progressDisplayMode == .hidden ? 0 : ReaderProgressFooter.layoutHeight(floating: overlaysProgress)))
+                    .allowsHitTesting(false)
+            }
+        }
         .background(state.hasDocument ? Color(nsColor: ReaderTheme.color(state.palette.background)) : Color(nsColor: .windowBackgroundColor))
         .background(ReaderScrollbarClearance(state: state,
             top: hasTopControls ? 0 : (state.usesFloatingChrome ? floatingControlsClearance : (reclaimsNativeInsets ? nativeTopClearance : 0)),
             bottom: overlaysProgress && state.hasDocument && !state.presentation && progressDisplayMode != .hidden
                 ? ReaderProgressFooter.layoutHeight(floating: state.usesFloatingChrome) : 0))
         .overlay(ReaderToolbarWindow(state: state, reducedMotion: reducedMotion, fullscreenMenuInset: $fullscreenMenuInset, nativeTopClearance: $nativeTopClearance))
+        .overlay {
+            if hideIdleCursorInFullscreen && state.hasDocument && state.windowFullscreen {
+                ReaderIdleCursor(state: state,
+                    topClearance: cursorTopClearance,
+                    bottomClearance: overlaysProgress && !state.presentation && progressDisplayMode != .hidden ? ReaderProgressFooter.layoutHeight(floating: true) : 0)
+            }
+        }
         .onChange(of: state.showAI) { if $0 { state.recentSidebarIsAI = true } }
         .onChange(of: state.showContents) { if $0 { state.recentSidebarIsAI = false } }
         .onChange(of: state.showBookmarks) { if $0 { state.recentSidebarIsAI = false } }
@@ -118,15 +140,16 @@ struct ReaderView: View {
             if state.presentation { sidebarFocused = false; focusReader(); return }
             let sidebarVisible = !(state.compactSidebars && state.recentSidebarIsAI) &&
                 (state.showContents || state.showBookmarks || state.showThumbnails || state.showAnnotations || (state.showSearchResults && !findFloating))
+            let sidebarControl = state.showThumbnails ? thumbnailFocus.view : state.contentsFocusView
             if findFloating && state.showFind && state.window?.isKeyWindow == false { focusReader() }
             else if state.findInputField?.currentEditor() != nil { focusReader() }
-            else if sidebarVisible, let tree = state.contentsFocusView, tree.window != nil, !tree.visibleRect.isEmpty {
-                if tree.window?.firstResponder === tree {
+            else if sidebarVisible, let sidebarControl, sidebarControl.window != nil, !sidebarControl.visibleRect.isEmpty {
+                if sidebarControl.window?.firstResponder === sidebarControl {
                     if state.showFind { state.showFindPanel() } else { focusReader() }
-                } else { tree.window?.makeFirstResponder(tree) }
+                } else { sidebarControl.window?.makeFirstResponder(sidebarControl) }
             }
             else if sidebarFocused { sidebarFocused = false; if state.showFind { state.showFindPanel() } else { focusReader() } }
-            else if sidebarVisible { sidebarFocused = true }
+            else if sidebarVisible && !state.showContents && !state.showThumbnails { sidebarFocused = true }
             else if state.showFind { state.showFindPanel() }
             else { focusReader() }
         }
@@ -155,6 +178,10 @@ struct ReaderView: View {
 
     private var reclaimsNativeInsets: Bool {
         state.extendsReadingUnderChrome && !state.usesFloatingChrome
+    }
+    private var cursorTopClearance: CGFloat {
+        if state.usesFloatingChrome && (state.toolbarShown || state.toolbarHoverVisible) { return floatingControlsClearance }
+        return fullscreenMenuInset + (state.toolbarShown ? nativeTopClearance : 0)
     }
     private var overlaysProgress: Bool {
         state.usesFloatingChrome
@@ -450,7 +477,7 @@ struct ReaderView: View {
                     else if state.showSearchResults && !findFloating { ReaderSearchResults(state: state) }
                     else { contentsSidebar }
                 }.frame(minWidth: 180, idealWidth: 220, maxWidth: 360)
-                .focusable(!hidden && (!state.showContents || state.outline.isEmpty)).focused($sidebarFocused)
+                .focusable(!hidden && !state.showContents && !state.showThumbnails).focused($sidebarFocused)
                 .background(ReaderPaneFocus(state: state, hidden: hidden).frame(width: 0, height: 0))
                 .background(ReaderSidebarPosition(documentID: state.document?.id, hidden: hidden).frame(width: 0, height: 0))
                 .modifier(ReaderChromeEntrance())
@@ -501,8 +528,9 @@ struct ReaderView: View {
             Button(bookmark.title) { state.openBookmark(bookmark) }
                 .buttonStyle(.plain)
                 .contextMenu {
-                    Button(L("Delete")) { state.deleteBookmark(bookmark.id) }
-                    Toggle(L("Sort by Name"), isOn: $state.bookmarksByName)
+                    BookmarkActions(bookmark: bookmark, sortByName: $state.bookmarksByName) {
+                        state.deleteBookmark(bookmark.id)
+                    }
                 }
         }.listStyle(.sidebar)
     }
@@ -516,17 +544,43 @@ struct ReaderView: View {
                     ScrollView {
                         LazyVStack {
                             ForEach(0..<state.count, id: \.self) { index in
-                                PageThumbnail(state: state, index: index).id(index)
+                                PageThumbnail(state: state, index: index, selected: index == (thumbnailSelection ?? state.page)) {
+                                    thumbnailFocus.focus()
+                                    openThumbnail(index)
+                                }.id(index)
                             }
                         }.padding(8)
                     }
+                    .contentShape(Rectangle())
+                    .simultaneousGesture(TapGesture().onEnded { thumbnailFocus.focus() })
+                    .background {
+                        ReaderListKeys(focus: thumbnailFocus, initiallyFocused: false, move: moveThumbnailSelection,
+                            submit: { if let index = thumbnailSelection { openThumbnail(index) } }, close: focusReader)
+                            .accessibilityHidden(true)
+                    }
                     .onAppear { scroll.scrollTo(state.page, anchor: .center) }
-                    .onChange(of: state.page) { page in scroll.scrollTo(page, anchor: .center) }
-                    .onChange(of: document.id) { _ in scroll.scrollTo(state.page, anchor: .center) }
+                    .onChange(of: state.page) { page in thumbnailSelection = nil; scroll.scrollTo(page, anchor: .center) }
+                    .onChange(of: document.id) { _ in thumbnailSelection = nil; scroll.scrollTo(state.page, anchor: .center) }
+                    .onChange(of: state.count) { count in
+                        if let index = thumbnailSelection, index >= count { thumbnailSelection = nil }
+                    }
+                    .onChange(of: thumbnailSelection) { index in if let index { scroll.scrollTo(index) } }
+                    .onDisappear { thumbnailSelection = nil }
                 }
             default: Text(L("This document has no page thumbnails")).foregroundStyle(.secondary)
             }
         }
+    }
+
+    private func moveThumbnailSelection(_ direction: MoveCommandDirection) {
+        guard state.count > 0 else { return }
+        let index = thumbnailSelection ?? state.page
+        thumbnailSelection = min(state.count - 1, max(0, index + (direction == .up ? -1 : 1)))
+    }
+
+    private func openThumbnail(_ index: Int) {
+        thumbnailSelection = nil
+        state.navigate(.page(index))
     }
 
     private func openFiles() {
@@ -1223,16 +1277,19 @@ private struct ReaderFindPanel: NSViewRepresentable {
 private struct PageThumbnail: View {
     @ObservedObject var state: ReaderState
     let index: Int
+    let selected: Bool
+    let open: () -> Void
     var body: some View {
-        Button { state.navigate(.page(index)) } label: {
+        Button(action: open) {
             VStack {
                 ReaderPagePreview(state: state, index: index).frame(width: 120, height: 160)
                 Text(String(index + 1)).font(.caption)
             }
             .padding(4)
-            .background(state.page == index ? Color.accentColor.opacity(0.15) : .clear)
+            .background(selected ? Color.accentColor.opacity(0.15) : .clear)
         }
         .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
 

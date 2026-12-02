@@ -83,7 +83,7 @@
 "Reading Bar" = "Pasek czytania";
 "Rename File…" = "Zmień nazwę pliku…";
 "Resize Image…" = "Zmień rozmiar obrazu…";
-"Restore Tab Group…" = "Przywróć grupę kart…";
+"Manage Tab Groups\u2026" = "Zarządzaj grupami kart…";
 "Right to Left" = "Od prawej do lewej";
 "Rotate Left" = "Obróć w lewo";
 "Rotate Right" = "Obróć w prawo";
@@ -149,7 +149,9 @@
 "Redo" = "Ponów";
 "Rename" = "Zmień nazwę";
 "Rename File" = "Zmień nazwę pliku";
-"Restore Tab Group" = "Przywróć grupę kart";
+"Manage Tab Groups" = "Zarządzaj grupami kart";
+"Rename Tab Group" = "Zmień nazwę grupy kart";
+"Rename Bookmark" = "Zmień nazwę zakładki";
 "Save Tab Group" = "Zapisz grupę kart";
 "Search" = "Szukaj";
 "Set" = "Ustaw";

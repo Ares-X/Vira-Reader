@@ -83,7 +83,7 @@
 "Reading Bar" = "Okuma Çubuğu";
 "Rename File…" = "Dosyayı Yeniden Adlandır…";
 "Resize Image…" = "Görüntüyü Yeniden Boyutlandır…";
-"Restore Tab Group…" = "Sekme Grubunu Geri Yükle…";
+"Manage Tab Groups\u2026" = "Sekme Gruplarını Yönet…";
 "Right to Left" = "Sağdan sola";
 "Rotate Left" = "Sola döndür";
 "Rotate Right" = "Sağa döndür";
@@ -149,7 +149,9 @@
 "Redo" = "Yinele";
 "Rename" = "Yeniden adlandır";
 "Rename File" = "Dosyayı Yeniden Adlandır";
-"Restore Tab Group" = "Sekme Grubunu Geri Yükle";
+"Manage Tab Groups" = "Sekme Gruplarını Yönet";
+"Rename Tab Group" = "Sekme Grubunun Adını Değiştir";
+"Rename Bookmark" = "Yer İminin Adını Değiştir";
 "Save Tab Group" = "Sekme Grubunu Kaydet";
 "Search" = "Ara";
 "Set" = "Ayarla";

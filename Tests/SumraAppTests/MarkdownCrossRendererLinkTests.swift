@@ -24,6 +24,47 @@ final class MarkdownCrossRendererLinkTests: XCTestCase {
     }
 
     @MainActor
+    func testDeepHTMLLinkOpensAtTheExplicitAnchor() async throws {
+        try await assertDeepBrowserLink("html")
+    }
+
+    @MainActor
+    func testDeepCompatibleMarkdownLinkOpensAtTheExplicitAnchorOverSavedPosition() async throws {
+        try await assertDeepBrowserLink("md")
+    }
+
+    @MainActor
+    private func assertDeepBrowserLink(_ ext: String) async throws {
+        let fragment = "%E4%B8%AD%3A2"
+        let content = String(repeating: "<p>Before the destination</p>\n\n", count: 80)
+            + "<h2 id='中:2'>Deep destination</h2>\n\n"
+            + String(repeating: "<p>After the destination</p>\n\n", count: 80)
+        try await withReader(targetContent: content, fragment: fragment, preference: .compatible,
+                             targetPath: "a/b/c/B." + ext) { state, coordinator, view, target in
+            if ext == "md" {
+                let saved = ReadingPosition(page: 0, x: 0, y: 0, markdownRenderer: .compatible)
+                UserDefaults.standard.set(try JSONEncoder().encode(saved), forKey: "position:" + target.path + ":markdown:compatible")
+            }
+            try await clickLink("Target", state: state, coordinator: coordinator, view: view, indexed: false)
+            try await wait { !state.busy && state.document?.url == target }
+            guard case .browser(let source) = state.document?.content else { return XCTFail("Expected WebKit") }
+            XCTAssertEqual(state.currentPosition.anchor, "#" + fragment)
+            let reopened = BrowserReader.Coordinator(state: state, source: source)
+            let reopenedView = reopened.makeView(frame: view.frame, position: state.currentPosition)
+            defer { BrowserReader.dismantleNSView(reopenedView, coordinator: reopened) }
+            reopened.load(reopenedView)
+            XCTAssertEqual(reopened.initialPosition?.anchor, source.startURL.absoluteString + "#" + fragment,
+                           "The new WebKit document must send its own page URL and the original fragment to restore")
+        }
+    }
+
+    @MainActor
+    func testDeepMarkdownLinkPreservesEncodedAnchorIntoPagedReader() async throws {
+        try await assertPagedLink(heading: "Deep paged destination", fragment: "part%3A2%2Eend", preference: .paged,
+                                  authoredAnchor: "part:2.end", targetPath: "a/b/c/B.md")
+    }
+
+    @MainActor
     func testBrowserLinkPreservesHeadingWhenAutomaticRoutesLargeMarkdownToMuPDF() async throws {
         try await assertPagedLink(heading: "Rocket 😀 End", fragment: "rocket-%F0%9F%98%80-end", preference: .automatic,
                                   large: true)
@@ -31,7 +72,8 @@ final class MarkdownCrossRendererLinkTests: XCTestCase {
 
     @MainActor
     private func assertPagedLink(heading: String, fragment: String, preference: MarkdownRenderer,
-                                 authoredAnchor: String? = nil, large: Bool = false, directNavigation: Bool = false) async throws {
+                                 authoredAnchor: String? = nil, large: Bool = false, directNavigation: Bool = false,
+                                 targetPath: String = "B.md") async throws {
         let before = String(repeating: "Earlier paragraphs are outside the requested destination.\n\n", count: 80)
         let after = String(repeating: "Following paragraphs leave room to align the heading.\n\n", count: 40)
         let destination = authoredAnchor.map { "<a id=\"\($0)\"></a>" + heading + " DESTINATION65" }
@@ -42,7 +84,8 @@ final class MarkdownCrossRendererLinkTests: XCTestCase {
             // megabytes of irrelevant glyphs. Markdown comments have no paint.
             content += "\n<!--" + String(repeating: "x", count: MarkdownRenderer.largeDocumentThreshold) + "-->\n"
         }
-        try await withReader(targetContent: content, fragment: fragment, preference: preference) { state, coordinator, view, target in
+        try await withReader(targetContent: content, fragment: fragment, preference: preference,
+                             targetPath: targetPath) { state, coordinator, view, target in
             XCTAssertTrue(state.shouldOpenMarkupSibling(target))
             // A previous visit must not replace an explicit link destination.
             let old = ReadingPosition(page: 0, x: 0, y: 0, markdownRenderer: .paged)
@@ -54,7 +97,7 @@ final class MarkdownCrossRendererLinkTests: XCTestCase {
                 XCTAssertNil(coordinator.navigationRevision)
                 view.load(URLRequest(url: requested))
             } else {
-                try await clickLink("Target", state: state, coordinator: coordinator, view: view)
+                try await clickLink("Target", state: state, coordinator: coordinator, view: view, indexed: targetPath == "B.md")
             }
             try await wait { !state.busy && state.document?.url == target && state.isNativeMarkdown }
             XCTAssertNotEqual(state.document?.id, sourceID)
@@ -109,7 +152,7 @@ final class MarkdownCrossRendererLinkTests: XCTestCase {
 
     @MainActor
     private func clickLink(_ title: String, state: ReaderState, coordinator: BrowserReader.Coordinator,
-                           view: WKWebView) async throws {
+                           view: WKWebView, indexed: Bool = true) async throws {
         let diagnostic = try await view.callAsyncJavaScript("""
             const link = [...document.querySelectorAll('a[href]')].find(link => link.textContent === title);
             return {href: link?.href ?? null, hrefType: typeof link?.href, tag: link?.tagName ?? null,
@@ -121,7 +164,7 @@ final class MarkdownCrossRendererLinkTests: XCTestCase {
         XCTAssertEqual(values["tag"] as? String, "A", "\(values)")
         XCTAssertEqual(values["mainFrame"] as? Bool, true, "\(values)")
         let requested = try XCTUnwrap((values["href"] as? String).flatMap(URL.init(string:)), "\(values)")
-        XCTAssertNotNil(coordinator.pageIndex(requested), "The click must cross the indexed sibling policy branch: \(values)")
+        XCTAssertEqual(coordinator.pageIndex(requested) != nil, indexed, "\(values)")
         let previousRevision = state.command.revision
         _ = try await view.callAsyncJavaScript("""
             [...document.querySelectorAll('a[href]')].find(link => link.textContent === title).click();
@@ -134,7 +177,7 @@ final class MarkdownCrossRendererLinkTests: XCTestCase {
         state.send(.none)
         coordinator.deliver(command, to: view)
         try await wait { state.command.revision > command.revision || state.error != nil || !coordinator.isCurrent }
-        if let error = state.error { throw ReadError(error) }
+        if let error = state.error { throw ReadError("Following \(requested.absoluteString): \(error)") }
         if coordinator.isCurrent {
             coordinator.deliver(state.command, to: view)
             await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
@@ -145,11 +188,13 @@ final class MarkdownCrossRendererLinkTests: XCTestCase {
 
     @MainActor
     private func withReader(targetContent: String, fragment: String, preference: MarkdownRenderer,
+                            targetPath: String = "B.md",
                             body: (ReaderState, BrowserReader.Coordinator, WKWebView, URL) async throws -> Void) async throws {
         _ = NSApplication.shared
         let directory = try TemporaryDirectory()
-        let source = directory.url.appendingPathComponent("A.md").resolvingSymlinksInPath()
-        let target = directory.url.appendingPathComponent("B.md").resolvingSymlinksInPath()
+        let html = targetPath.hasSuffix(".html")
+        let source = directory.url.appendingPathComponent(html ? "A.html" : "A.md").resolvingSymlinksInPath()
+        let target = directory.url.appendingPathComponent(targetPath).resolvingSymlinksInPath()
         let defaults = UserDefaults.standard
         let keys = ["useFixedPageUI", "disableHistory", "disableReadingState", "documentOpenHistory", "closedDocuments",
                     MarkdownRenderer.preferenceKey(for: target), MarkdownRenderer.layoutHintKey(for: target)]
@@ -169,10 +214,13 @@ final class MarkdownCrossRendererLinkTests: XCTestCase {
         defaults.set(false, forKey: "disableHistory")
         defaults.set(false, forKey: "disableReadingState")
         defaults.set(preference.rawValue, forKey: MarkdownRenderer.preferenceKey(for: target))
-        let sourceContent = "# Start\n\n[Target](B.md#" + fragment + ")\n\n[Local](#source-heading)\n\n"
+        let href = targetPath + "#" + fragment
+        let sourceContent = html ? "<a href='\(href)'>Target</a>" :
+            "# Start\n\n[Target](" + href + ")\n\n[Local](#source-heading)\n\n"
             + String(repeating: "Before the local destination.\n\n", count: 60)
             + "## Source Heading\n\n" + String(repeating: "Following local text.\n\n", count: 40)
         try sourceContent.write(to: source, atomically: true, encoding: .utf8)
+        try FileManager.default.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
         try targetContent.write(to: target, atomically: true, encoding: .utf8)
         let state = ReaderState(recordsHistory: false)
         state.document = try ReadingDocument.open(source, markdownRenderer: .compatible)
@@ -191,7 +239,7 @@ final class MarkdownCrossRendererLinkTests: XCTestCase {
         }
         coordinator.load(view)
         try await wait { coordinator.ready || coordinator.readerError != nil }
-        if let error = coordinator.readerError { throw error }
+        if let error = coordinator.readerError { throw ReadError("Opening \(source.lastPathComponent): \(error.localizedDescription)") }
         try await body(state, coordinator, view, target)
     }
 

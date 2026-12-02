@@ -96,7 +96,7 @@ struct ExternalReaderCommand: Codable, Identifiable {
                 else if needsSelection == true || url != nil || uses("selection") || uses("selectionjson") || uses("selectionfile") {
                     text = try await state.selectionText()
                 } else { text = "" }
-                guard needsSelection != true && url == nil || !text.isEmpty else { state.status = "No text in the selection"; return }
+                guard needsSelection != true && url == nil || !text.isEmpty else { state.showStatusNotice(L("No text in the selection")); return }
                 let position = uses("selectionposition") ? await screenBounds?() : nil
                 guard state.document?.id == documentID else { return }
                 var temporary: TemporaryDirectory?
@@ -127,7 +127,7 @@ struct ExternalReaderCommand: Codable, Identifiable {
                         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
                         let detail = String(String(decoding: bytes, as: UTF8.self).prefix(300))
                         let message = "\(name): HTTP \(status)" + (detail.isEmpty ? "" : "\n" + detail)
-                        if (200..<300).contains(status) { state.status = message } else { state.error = message }
+                        if (200..<300).contains(status) { state.showStatusNotice(message) } else { state.error = message }
                     } else {
                         guard NSWorkspace.shared.open(target) else { throw ReadError("Cannot open the selection handler URL") }
                         if let temporary { state.browserTemporary = temporary }
@@ -169,12 +169,17 @@ struct ExternalReaderCommand: Codable, Identifiable {
         result["%%"] = "%"
         return result
     }
-    static func expand(_ arguments: [String], replacements: [String: String]) -> [String] {
-        let pattern = try! NSRegularExpression(pattern: replacements.keys.sorted().map(NSRegularExpression.escapedPattern(for:)).joined(separator: "|"), options: .caseInsensitive)
+    static func expand(_ arguments: [String], replacements: [String: String], preservingPercentEncoding: Bool = false) -> [String] {
+        var tokens = replacements.keys.sorted().map(NSRegularExpression.escapedPattern(for:))
+        // In a URL, a complete percent-encoded byte takes precedence over a legacy token such as %d or %1.
+        if preservingPercentEncoding { tokens.insert("%[0-9a-f]{2}", at: 0) }
+        let pattern = try! NSRegularExpression(pattern: tokens.joined(separator: "|"), options: .caseInsensitive)
         return arguments.map { argument in
             let original = argument as NSString, result = NSMutableString(string: argument)
             for match in pattern.matches(in: argument, range: NSRange(location: 0, length: original.length)).reversed() {
-                result.replaceCharacters(in: match.range, with: replacements[original.substring(with: match.range).lowercased()]!)
+                if let value = replacements[original.substring(with: match.range).lowercased()] {
+                    result.replaceCharacters(in: match.range, with: value)
+                }
             }
             return String(result)
         }
@@ -188,7 +193,8 @@ struct ExternalReaderCommand: Codable, Identifiable {
         for (key, value) in variables where key != "%%" {
             variables[key] = value.addingPercentEncoding(withAllowedCharacters: allowed)
         }
-        let text = expand([template.contains("://") ? template : "https://" + template], replacements: variables)[0]
+        let text = expand([template.contains("://") ? template : "https://" + template], replacements: variables,
+                          preservingPercentEncoding: true)[0]
         guard let url = URL(string: text), ["https", "http"].contains(url.scheme?.lowercased() ?? ""), url.host != nil else { throw ReadError("The selection handler needs a valid HTTP or HTTPS URL") }
         return url
     }
@@ -275,9 +281,10 @@ enum ReaderTranslation {
             components.percentEncodedFragment = [source, target, text].map { $0.addingPercentEncoding(withAllowedCharacters: allowed) ?? "" }.joined(separator: "/")
             return components.url
         }
-        var components = URLComponents(string: "https://translate.google.com/")!
-        components.queryItems = [.init(name: "op", value: "translate"), .init(name: "sl", value: source), .init(name: "tl", value: target), .init(name: "text", value: text)]
-        return components.url
+        return selectionQueryURL("https://translate.google.com/", queryItems: [
+            .init(name: "op", value: "translate"), .init(name: "sl", value: source),
+            .init(name: "tl", value: target), .init(name: "text", value: text)
+        ])
     }
 }
 
@@ -351,18 +358,29 @@ enum ReaderTranslation {
     }
 }
 
-extension ReaderState {
-    // URL templates follow SumatraPDF.cpp selection handlers and
-    // SelectionTranslate.cpp::BuildTranslateUrlTemp; Foundation owns escaping.
-    func searchSelection(_ provider: String) {
+enum ReaderSearch {
+    static func url(provider: String, text: String) -> URL? {
         let urls = ["google": "https://www.google.com/search", "bing": "https://www.bing.com/search", "wikipedia": "https://wikipedia.org/w/index.php", "scholar": "https://scholar.google.com/scholar"]
-        guard let base = urls[provider], var components = URLComponents(string: base) else { return }
+        guard let base = urls[provider] else { return nil }
+        return selectionQueryURL(base, queryItems: [.init(name: provider == "wikipedia" ? "search" : "q", value: text)])
+    }
+}
+
+private func selectionQueryURL(_ base: String, queryItems: [URLQueryItem]) -> URL? {
+    guard var components = URLComponents(string: base) else { return nil }
+    components.queryItems = queryItems
+    // Form-style query parsers treat a bare plus as a space.
+    components.percentEncodedQuery = components.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
+    return components.url
+}
+
+extension ReaderState {
+    func searchSelection(_ provider: String) {
         Task {
             do {
                 let text = try await selectionText()
-                guard !text.isEmpty else { status = "No text in the selection"; return }
-                components.queryItems = [URLQueryItem(name: provider == "wikipedia" ? "search" : "q", value: text)]
-                if let url = components.url { NSWorkspace.shared.open(url) }
+                guard !text.isEmpty else { showStatusNotice(L("No text in the selection")); return }
+                if let url = ReaderSearch.url(provider: provider, text: text) { NSWorkspace.shared.open(url) }
             } catch is CancellationError { }
             catch { self.error = error.localizedDescription }
         }
@@ -372,7 +390,7 @@ extension ReaderState {
         Task {
             do {
                 let text = try await selectionText()
-                guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { status = "No text in the selection"; return }
+                guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { showStatusNotice(L("No text in the selection")); return }
                 SelectionTranslationDialog(text: text, provider: provider).show(over: window)
             } catch is CancellationError { }
             catch { self.error = error.localizedDescription }

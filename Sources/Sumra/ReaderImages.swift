@@ -170,7 +170,7 @@ enum ReaderImages {
         guard ![document.url, sourceURL].contains(where: { PDFTools.sameFile(destination, $0) }) else { throw ReadError("Choose a different location for the edited image") }
         let bytes = try dataForSave(output, original: original, extension: destination.pathExtension, dpi: dpi)
         try bytes.write(to: destination, options: .atomic)
-        state.status = String(format: L("Saved %@"), destination.lastPathComponent)
+        state.showStatusNotice(String(format: L("Saved %@"), destination.lastPathComponent))
     }
 
     @MainActor

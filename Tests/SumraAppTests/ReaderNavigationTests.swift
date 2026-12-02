@@ -9,6 +9,57 @@ import SumraCore
 
 final class ReaderNavigationTests: XCTestCase {
     @MainActor
+    func testLocalReaderMonitorHandlesEveryToolbarBinding() throws {
+        _ = NSApplication.shared
+        let defaults = UserDefaults.standard
+        let keys = ["shortcuts", "customCommands", "externalCommands", "toolbarDisplayMode"]
+        let previous = keys.map { defaults.object(forKey: $0) }
+        let otherWindows = ReaderWindows.states.map { ($0, $0.toolbarDisplayMode) }
+        defer {
+            for (state, mode) in otherWindows { state.toolbarDisplayMode = mode }
+            for (key, value) in zip(keys, previous) { defaults.set(value, forKey: key) }
+        }
+        defaults.set("[]", forKey: "customCommands")
+        defaults.set("[]", forKey: "externalCommands")
+        defaults.set(ReaderToolbarDisplayMode.shown.rawValue, forKey: "toolbarDisplayMode")
+        let state = ReaderState(recordsHistory: false)
+        let window = NSWindow(contentRect: CGRect(x: -3000, y: -3000, width: 560, height: 500),
+            styleMask: .titled, backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        state.window = window
+        let closeGuard = ReaderCloseGuard(state: state, previous: nil)
+        window.delegate = closeGuard
+        window.orderBack(nil)
+        defer {
+            state.windowClosed()
+            window.close()
+            withExtendedLifetime(closeGuard) {}
+        }
+        let application = ReaderApplicationDelegate()
+        func press(_ character: String, keyCode: UInt16) throws -> NSEvent? {
+            let event = try XCTUnwrap(NSEvent.keyEvent(with: .keyDown, location: .zero,
+                modifierFlags: [.control, .option], timestamp: 0, windowNumber: window.windowNumber,
+                context: nil, characters: character, charactersIgnoringModifiers: character,
+                isARepeat: false, keyCode: keyCode))
+            return application.handleReaderEvent(event)
+        }
+
+        defaults.set(#"{"toolbar":"ctrl+alt+u"}"#, forKey: "shortcuts")
+        XCTAssertNil(try press("u", keyCode: 32))
+        XCTAssertEqual(state.toolbarDisplayMode, .hidden)
+        defaults.set(#"{"toolbar":"ctrl+alt+u;ctrl+alt+i"}"#, forKey: "shortcuts")
+        XCTAssertNil(try press("u", keyCode: 32))
+        XCTAssertEqual(state.toolbarDisplayMode, .shown)
+        XCTAssertNil(try press("i", keyCode: 34))
+        XCTAssertEqual(state.toolbarDisplayMode, .hidden)
+
+        // Open's first binding still belongs to its menu, and the toolbar has no override.
+        defaults.set(#"{"open":"ctrl+alt+u"}"#, forKey: "shortcuts")
+        XCTAssertNotNil(try press("u", keyCode: 32))
+        XCTAssertEqual(state.toolbarDisplayMode, .hidden)
+    }
+
+    @MainActor
     func testNativeEditingOverridesReachBookButLeaveTextFieldsToAppKit() throws {
         _ = NSApplication.shared
         let defaults = UserDefaults.standard, keys = ["shortcuts", "customCommands", "externalCommands"]

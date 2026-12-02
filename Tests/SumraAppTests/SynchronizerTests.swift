@@ -13,7 +13,7 @@ final class SynchronizerTests: XCTestCase {
     }
 
     func testPDFSyncFileScopesDoNotLeakSameLineRecordsAcrossSources() throws {
-        let index = try PDFSyncIndex(text: """
+        let rows = """
         main
         version 1
         l 1 20
@@ -22,11 +22,14 @@ final class SynchronizerTests: XCTestCase {
         )
         s 1
         \(point(2, 100, 200))
-        """, directory: directory, pageCount: 1)
-        let result = try index.inverse(page: 0, point: CGPoint(x: 100, y: 200), bounds: bounds)
-        XCTAssertEqual(result.sourceURL, directory.appendingPathComponent("chapters/Second File.tex"))
-        XCTAssertEqual(result.line, 20)
-        XCTAssertEqual(result.column, 0)
+        """.split(separator: "\n")
+        for separator in ["\n", "\r", "\r\n", "\0"] {
+            let index = try PDFSyncIndex(text: rows.joined(separator: separator), directory: directory, pageCount: 1)
+            let result = try index.inverse(page: 0, point: CGPoint(x: 100, y: 200), bounds: bounds)
+            XCTAssertEqual(result.sourceURL, directory.appendingPathComponent("chapters/Second File.tex"))
+            XCTAssertEqual(result.line, 20)
+            XCTAssertEqual(result.column, 0)
+        }
     }
 
     func testPDFSyncInverseUsesVerticalFallbackAndRejectsFarPoints() throws {

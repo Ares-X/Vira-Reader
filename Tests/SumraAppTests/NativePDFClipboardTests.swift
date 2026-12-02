@@ -229,7 +229,7 @@ final class NativePDFClipboardTests: XCTestCase {
         let redone = try await pages.pdfAnnotations(0)
         XCTAssertEqual(redone.count, 2)
         XCTAssertEqual(redone.first { $0.id == original }?.contents, "Later edit")
-        XCTAssertEqual(state.status, L("Annotation pasted as a copy"))
+        XCTAssertEqual(state.visibleStatusNotice, L("Annotation pasted as a copy"))
     }
 
     func testCrossDocumentPasteKeepsChangesMadeAfterCutWithoutChangingSourceHistory() async throws {
@@ -253,7 +253,7 @@ final class NativePDFClipboardTests: XCTestCase {
         let afterPaste = try await sourcePages.pdfInfo()
         XCTAssertEqual(afterPaste?.undoPosition, beforePaste?.undoPosition)
         XCTAssertNotNil(source.nativePDFSelection)
-        XCTAssertEqual(target.status, L("Annotation pasted as a copy"))
+        XCTAssertEqual(target.visibleStatusNotice, L("Annotation pasted as a copy"))
     }
 
     func testCutDoesNotRemoveStampArtworkReplacedAfterCopying() async throws {
@@ -330,7 +330,7 @@ final class NativePDFClipboardTests: XCTestCase {
         let movedImage = try await pages.pdfStampImage(page: 0, id: movedStamp.id)
         XCTAssertEqual(movedImage, originalImage)
         XCTAssertEqual(afterPaste?.undoPosition, (beforePaste?.undoPosition ?? 0) + 1)
-        XCTAssertEqual(state.status, L("Annotation pasted"))
+        XCTAssertEqual(state.visibleStatusNotice, L("Annotation pasted"))
         try await state.changeNativePDFHistory(redo: false)
         let undone = try await pages.pdfAnnotations(0), restoredImage = try await pages.pdfStampImage(page: 0, id: stamp)
         XCTAssertEqual(undone.map(\.id), [stamp]); XCTAssertEqual(restoredImage, originalImage)

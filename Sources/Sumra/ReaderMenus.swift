@@ -203,7 +203,7 @@ enum ReaderMenuCommand: String, Codable, CaseIterable, Identifiable {
         case .closeRightTabs: return "Close Tabs to the Right"
         case .closeAllTabs: return "Close All Tabs"
         case .saveTabGroup: return "Save Tab Group…"
-        case .restoreTabGroup: return "Restore Tab Group…"
+        case .restoreTabGroup: return "Manage Tab Groups…"
         case .tabColor: return "Tab Color…"
         case .reopenClosed: return "Reopen Closed Document"
         case .shareEmail: return "Send by Email…"
@@ -879,11 +879,12 @@ struct ReaderCommandButton: View {
 struct CommandPalette: View {
     @ObservedObject var state: ReaderState
     @AppStorage("language") private var language = "system"
+    @AppStorage("shortcuts") private var shortcuts = "{}"
     let open: () -> Void
     let perform: (@escaping () -> Void) -> Void
     @State private var query = "> "
     @State private var selected: String?
-    @State private var listFocus = PaletteListFocus()
+    @State private var listFocus = ReaderListFocus()
     @State private var nativeAnnotations: [(page: Int, annotation: PDFAnnotationSnapshot)] = []
     @State private var annotationsLoadedRevision: String?
     @Environment(\.dismiss) private var dismiss
@@ -950,9 +951,15 @@ struct CommandPalette: View {
                 }
             }
         default:
-            items = ReaderMenuCommand.allCases.map { command in Item(id: command.id, title: command.title, detail: command.defaultShortcut, enabled: command.enabled(state)) { if command == .open { open() } else { command.run(state) } } }
+            let overrides = (try? JSONDecoder().decode([String: String].self, from: Data(shortcuts.utf8))) ?? [:]
+            items = ReaderMenuCommand.allCases.map { command in
+                Item(id: command.id, title: command.title,
+                     detail: ReaderShortcutSettings.binding(for: command, overrides: overrides), enabled: command.enabled(state)) {
+                    if command == .open { open() } else { command.run(state) }
+                }
+            }
             if let commands = try? ExternalReaderCommand.read(UserDefaults.standard.string(forKey: "externalCommands") ?? "[]") {
-                items += commands.map { command in Item(id: "external:" + command.name, title: command.name, enabled: command.enabled(state)) { command.run(state) } }
+                items += commands.map { command in Item(id: "external:" + command.name, title: command.name, detail: command.shortcut ?? "", enabled: command.enabled(state)) { command.run(state) } }
             }
             if let commands = try? ReaderConfiguredCommand.read(UserDefaults.standard.string(forKey: "customCommands") ?? "[]") {
                 items += commands.map { command in Item(id: "custom:" + command.name, title: command.name, detail: command.shortcut ?? "", enabled: command.enabled(state)) { command.run(state) } }
@@ -1050,7 +1057,7 @@ struct CommandPalette: View {
                     .padding(.horizontal, 8)
                 }
                 .background {
-                    PaletteListKeys(focus: listFocus, initiallyFocused: thumbnailOnly,
+                    ReaderListKeys(focus: listFocus, initiallyFocused: thumbnailOnly,
                         move: moveSelection, submit: activateSelection, close: { dismiss() })
                         .accessibilityHidden(true)
                 }
@@ -1136,7 +1143,7 @@ private struct PaletteRowInput: NSViewRepresentable {
 }
 
 @MainActor
-private final class PaletteListFocus {
+final class ReaderListFocus {
     weak var view: NSView?
     func focus() {
         if let view { view.window?.makeFirstResponder(view) }
@@ -1146,8 +1153,8 @@ private final class PaletteListFocus {
 // Keep list keyboard focus outside the lazily recycled rows. Thumbnail mode
 // acquires it when the sheet opens; searchable palettes acquire it on row click.
 @MainActor
-private struct PaletteListKeys: NSViewRepresentable {
-    let focus: PaletteListFocus
+struct ReaderListKeys: NSViewRepresentable {
+    let focus: ReaderListFocus
     let initiallyFocused: Bool
     let move: (MoveCommandDirection) -> Void
     let submit: () -> Void
@@ -1166,7 +1173,7 @@ private struct PaletteListKeys: NSViewRepresentable {
     }
 
     final class KeyView: NSView {
-        var parent: PaletteListKeys?
+        var parent: ReaderListKeys?
         private var focusedInitially = false
         override var acceptsFirstResponder: Bool { true }
         override func hitTest(_ point: NSPoint) -> NSView? { nil }

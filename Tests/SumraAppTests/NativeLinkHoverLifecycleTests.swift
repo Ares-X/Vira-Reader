@@ -7,6 +7,48 @@ import XCTest
 
 @MainActor
 final class NativeLinkHoverLifecycleTests: XCTestCase {
+    func testExternalEbookHrefKeepsTheForwardBranchAndReadingPosition() async throws {
+        let directory = try TemporaryDirectory()
+        let input = try makeEPUB(in: directory.url)
+        let pages = try Pages(input, format: .mupdf)
+        let state = ReaderState(recordsHistory: false)
+        state.document = ReadingDocument(url: input, content: .pages(pages))
+        defer { state.windowClosed() }
+
+        // Acknowledge the renderer command without launching an external browser.
+        func acknowledge() async {
+            state.didHandleCommand(state.command.revision)
+            await withCheckedContinuation { continuation in DispatchQueue.main.async { continuation.resume() } }
+        }
+        let first = ReadingPosition(page: 0, x: 12, y: 30)
+        let second = ReadingPosition(page: 1, x: 5, y: 15)
+        let externalURL = "https://example.invalid/page"
+        state.updatePosition(first)
+        state.navigate(.href(externalURL))
+        XCTAssertEqual(state.command.action, .href(externalURL))
+        await acknowledge()
+        XCTAssertFalse(state.canNavigateBack)
+        XCTAssertFalse(state.canNavigateForward)
+
+        state.navigate(.href("destination.xhtml#destination"))
+        state.updatePosition(second)
+        await acknowledge()
+        state.navigateHistory(-1)
+        await acknowledge()
+        XCTAssertEqual(state.page, first.page)
+        XCTAssertEqual(state.location.y, first.y)
+        XCTAssertTrue(state.canNavigateForward)
+        state.navigate(.href(externalURL))
+        await acknowledge()
+        XCTAssertEqual(state.location.y, first.y)
+        XCTAssertTrue(state.canNavigateForward)
+        XCTAssertFalse(state.canNavigateBack)
+        state.navigateHistory(1)
+        await acknowledge()
+        XCTAssertEqual(state.page, second.page)
+        XCTAssertEqual(state.location.y, second.y)
+    }
+
     func testSpreadHandoffAndBlankMovementDismissWithoutMouseExit() async throws {
         let reader = try await makeReader()
         defer { reader.close() }

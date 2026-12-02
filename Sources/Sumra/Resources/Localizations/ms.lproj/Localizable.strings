@@ -83,7 +83,7 @@
 "Reading Bar" = "Bar Pembacaan";
 "Rename File…" = "ဖိုင်အမည်ပြောင်းရန်…";
 "Resize Image…" = "ပုံအရွယ်အစားပြောင်းရန်…";
-"Restore Tab Group…" = "တက်ဘ်အုပ်စုကို ပြန်လည်ရယူရန်…";
+"Manage Tab Groups\u2026" = "Urus Kumpulan Tab…";
 "Right to Left" = "Kanan ke kiri";
 "Rotate Left" = "Putar Ke Kiri";
 "Rotate Right" = "Putar Ke Kanan";
@@ -149,7 +149,9 @@
 "Redo" = "Buat semula";
 "Rename" = "Namakan Semula";
 "Rename File" = "ဖိုင်အမည်ပြောင်းရန်";
-"Restore Tab Group" = "တက်ဘ်အုပ်စုကို ပြန်လည်ရယူရန်";
+"Manage Tab Groups" = "Urus Kumpulan Tab";
+"Rename Tab Group" = "Namakan Semula Kumpulan Tab";
+"Rename Bookmark" = "Namakan Semula Penanda Buku";
 "Save Tab Group" = "တက်ဘ်အုပ်စုကို သိမ်းဆည်းပါ";
 "Search" = "Cari";
 "Set" = "သတ်မှတ်ရန်";

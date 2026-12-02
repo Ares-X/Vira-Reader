@@ -36,6 +36,7 @@ struct SettingsView:View{
     @AppStorage("showContentsOnOpen") private var showContentsOnOpen = false
     @AppStorage("contentsDepth") private var contentsDepth = 0
     @AppStorage("sidebarRight") private var sidebarRight = false
+    @AppStorage("hideIdleCursorInFullscreen") private var hideIdleCursorInFullscreen = false
     @AppStorage("fullPathTitle") private var fullPathTitle = false
     @AppStorage("pageInTitle") private var pageInTitle = false
     @AppStorage("SUEnableAutomaticChecks") private var checkForUpdates = true
@@ -76,6 +77,7 @@ struct SettingsView:View{
             ReaderToolbarDisplayPicker()
             ReaderProgressDisplayPicker()
             ReaderImmersiveControlsToggle()
+            Toggle(L("Hide Idle Cursor in Full Screen"), isOn: $hideIdleCursorInFullscreen)
             Toggle(L("Use document's preferred layout"), isOn: ReaderPreferences.live($automaticLayout, keys: ["automaticLayout"]))
             Toggle(L("Choose initial layout from page shape"), isOn: $pageAspectLayout).disabled(automaticLayout)
             Toggle(L("Landscape images occupy a whole spread"), isOn: ReaderPreferences.live($landscapeAsSpread, keys: ["landscapeAsSpread"]))
@@ -307,7 +309,7 @@ enum ReaderPreferences {
 
     static let strings: Set<String> = Set(["appIcon", "theme", "customThemes", "flow", "fit", "font", "sourceEditor", "shortcuts", "externalCommands", "translationSource", "translationTarget", "translationEngine", "speechVoice", "userCSS", "pageMargins", "marginPresetSelection", "language", "formatDefaults", "pageGridStyle", "documentColors", "engineeringEnhance", "zoomLevels", "scrollbarMode", "toolbarButtons", "toolbarDisplayMode", "progressDisplayMode", "documentOpenBehavior", "customCommands", "updateChannel", "homePageViewMode"] + ReaderAIProvider.allCases.flatMap { ["aiModel:" + $0.id, "aiEffort:" + $0.id] })
     static let numbers: Set<String> = ["fontSize", "lineHeight", "margin", "controlTopMargin", "controlBottomMargin", "speechRate", "contentsDepth", "sidebarWidth", "pageGridWidth", "pageGridHeight", "pageGridOffsetX", "pageGridOffsetY", "pageGridSubdivisions", "pageGridColor", "zoomIncrement"]
-    static let booleans: Set<String> = ["spread", "rtl", "cover", "automaticLayout", "pageAspectLayout", "landscapeAsSpread", "invertColors", "grayscale", "preservePDFImages", "enhanceScannedPages", "inverseSearchEnabled", "disableHistory", "disableReadingState", "disableTabs", "restoreSession", "useDocumentCSS", "useFixedPageUI", "showContentsOnOpen", "sidebarRight", "fullPathTitle", "pageInTitle", "checkForUpdates", "homePageSortByFrequentlyRead", "findFloating", "preservePageTurnPosition", "keepZoomOnLinks", "immersiveControls"]
+    static let booleans: Set<String> = ["spread", "rtl", "cover", "automaticLayout", "pageAspectLayout", "landscapeAsSpread", "invertColors", "grayscale", "preservePDFImages", "enhanceScannedPages", "inverseSearchEnabled", "disableHistory", "disableReadingState", "disableTabs", "restoreSession", "useDocumentCSS", "useFixedPageUI", "showContentsOnOpen", "sidebarRight", "fullPathTitle", "pageInTitle", "checkForUpdates", "homePageSortByFrequentlyRead", "findFloating", "preservePageTurnPosition", "keepZoomOnLinks", "immersiveControls", "hideIdleCursorInFullscreen"]
     static var keys: Set<String> { strings.union(numbers).union(booleans) }
 
     static func boolean(for key: String) -> Bool {

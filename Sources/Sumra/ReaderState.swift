@@ -264,6 +264,40 @@ struct ReaderBookmark: Codable, Identifiable {
     var path: String
     var position: ReadingPosition
     var fileBookmark: Data?
+
+    static func decode(_ data: Data) -> [Self] {
+        (try? JSONDecoder().decode([Self].self, from: data)) ?? []
+    }
+
+    static var saved: [Self] { decode(UserDefaults.standard.data(forKey: "bookmarks") ?? Data()) }
+
+    @MainActor
+    static func save(_ bookmarks: [Self], excluding state: ReaderState? = nil) {
+        guard let data = try? JSONEncoder().encode(bookmarks) else { return }
+        UserDefaults.standard.set(data, forKey: "bookmarks")
+        for reader in ReaderWindows.states where reader !== state { reader.bookmarks = bookmarks }
+    }
+
+    @MainActor
+    func rename() {
+        let alert = ReaderInputAlert()
+        alert.messageText = L("Rename Bookmark")
+        let field = NSTextField(string: title)
+        field.frame = NSRect(x: 0, y: 0, width: 320, height: 24)
+        alert.accessoryView = field
+        alert.window.initialFirstResponder = field
+        alert.addButton(withTitle: L("Rename"))
+        alert.addButton(withTitle: L("Cancel"))
+        while alert.runModal() == .alertFirstButtonReturn {
+            let title = field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !title.isEmpty else { continue }
+            var bookmarks = Self.saved
+            guard let index = bookmarks.firstIndex(where: { $0.id == id }), bookmarks[index].title != title else { return }
+            bookmarks[index].title = title
+            Self.save(bookmarks)
+            return
+        }
+    }
 }
 
 @MainActor
@@ -282,6 +316,7 @@ final class ReaderState: ObservableObject {
         didSet {
             if document != nil { restoredPayload = nil }
             if document?.id != oldValue?.id {
+                if visibleStatusNotice != nil { clearStatusNotice() }
                 aiQuestion = ""
                 aiModel.clear()
                 browserProgress = nil; browserPage = nil; browserPageCount = nil
@@ -314,6 +349,27 @@ final class ReaderState: ObservableObject {
     }
     @Published var error: String? { didSet { if let error, error != oldValue { ReaderHelp.recordError(error) } } }
     @Published var status = ""
+    @Published private(set) var visibleStatusNotice: String?
+    private var statusNoticeTask: Task<Void, Never>?
+
+    func showStatusNotice(_ message: String) {
+        guard document != nil else { return }
+        statusNoticeTask?.cancel()
+        visibleStatusNotice = message
+        statusNoticeTask = Task { [weak self] in
+            do { try await Task.sleep(for: .seconds(4)) }
+            catch { return }
+            guard !Task.isCancelled else { return }
+            self?.visibleStatusNotice = nil
+            self?.statusNoticeTask = nil
+        }
+    }
+
+    private func clearStatusNotice() {
+        statusNoticeTask?.cancel()
+        statusNoticeTask = nil
+        visibleStatusNotice = nil
+    }
     @Published private(set) var linkDestinationHint: ReadingPosition?
     private var linkHintTask: Task<Void, Never>?
     @Published var page = 0
@@ -631,8 +687,7 @@ final class ReaderState: ObservableObject {
             }
         }
         readPreferences()
-        if let data = UserDefaults.standard.data(forKey: "bookmarks"),
-           let saved = try? JSONDecoder().decode([ReaderBookmark].self, from: data) { bookmarks = saved }
+        bookmarks = ReaderBookmark.saved
     }
 }
 
@@ -1103,9 +1158,13 @@ extension ReaderState {
 
     func navigate(_ action: ReaderAction, completed: (() -> Void)? = nil) {
         var recordsNavigation = true
-        if case .href(let target) = action, searchResults.contains(where: { $0.target == target }) {
-            selectedSearchTarget = target
-            recordsNavigation = false
+        if case .href(let target) = action {
+            if searchResults.contains(where: { $0.target == target }) {
+                selectedSearchTarget = target
+                recordsNavigation = false
+            } else if isFixed, NativePDFActions.externalURL(target) != nil {
+                recordsNavigation = false
+            }
         }
         send(action, completed: completed, recordsNavigation: recordsNavigation)
     }
@@ -1239,13 +1298,13 @@ extension ReaderState {
                 if speechLocation != nil { speechNeedsNextPage = true } else { speechPage = page + 1 }
                 speechRequested = true; readNextPage(); return
             }
-            status = L("No readable text at this position")
+            showStatusNotice(L("No readable text at this position"))
             return
         }
         claimSpeech()
         speechActive = speech.startSpeaking(text)
         speechRequested = speechActive
-        if !speechActive { status = L("Cannot start speech synthesis") }
+        if !speechActive { showStatusNotice(L("Cannot start speech synthesis")) }
     }
 
     private func readNextPage() {
@@ -1272,7 +1331,7 @@ extension ReaderState {
                     speechOffset = 0; speechHighlightEnabled = true
                     updatePosition(result.position); send(.restore(result.position))
                     claimSpeech(); speechActive = speech.startSpeaking(result.text)
-                    if !speechActive { status = L("Cannot start speech synthesis"); speechPage = nil; speechLocation = nil; speechRequested = false }
+                    if !speechActive { showStatusNotice(L("Cannot start speech synthesis")); speechPage = nil; speechLocation = nil; speechRequested = false }
                     return
                 }
                 try Task.checkCancellation()
@@ -1436,7 +1495,7 @@ extension ReaderState {
         let results = inResults ?? (findWindow?.isKeyWindow == true)
         let perform: (String) -> Void = { [self] text in
             let query = fromSelection ? text.trimmingCharacters(in: .whitespacesAndNewlines) : text
-            guard !fromSelection || !query.isEmpty else { status = "Select text to find"; return }
+            guard !fromSelection || !query.isEmpty else { showStatusNotice(L("Select text to find")); return }
             send(.find(query, backwards: backwards, fromSelection: fromSelection, inResults: results))
         }
         if fromSelection, isBrowser {
@@ -1600,7 +1659,7 @@ extension ReaderState {
     }
 
     private func goToPhysicalPage(_ input: String) {
-        guard let value = Double(input), value.isFinite else { status = "Page or label not found"; return }
+        guard let value = Double(input), value.isFinite else { showStatusNotice(L("Page or label not found")); return }
         let target = Int(max(0, min(Double(max(0, count - 1)), value - 1)))
         navigate(.page(target))
     }
@@ -1641,7 +1700,7 @@ extension ReaderState {
                     }
                     try process.run()
                 } else if !NSWorkspace.shared.open(source.sourceURL) { throw ReadError("Cannot open source file") }
-                status = "\(source.sourceURL.lastPathComponent):\(source.line)"
+                showStatusNotice("\(source.sourceURL.lastPathComponent):\(source.line)")
             } catch { if documentID == document?.id { self.error = error.localizedDescription } }
         }
     }
@@ -1791,8 +1850,14 @@ extension ReaderState {
     }
 
     func toggleLightDarkTheme() {
-        let key = palette.dark ? "lastLightTheme" : "lastDarkTheme"
-        setTheme(UserDefaults.standard.string(forKey: key) ?? (palette.dark ? "light" : "dark"))
+        let targetDark = !palette.dark
+        let key = targetDark ? "lastDarkTheme" : "lastLightTheme"
+        if let id = UserDefaults.standard.string(forKey: key),
+           let remembered = ReaderTheme.resolve(id), remembered.dark == targetDark {
+            setTheme(id)
+        } else {
+            setTheme(targetDark ? "dark" : "light")
+        }
     }
 
     func rotate(_ degrees: Int) {
@@ -2164,11 +2229,12 @@ extension ReaderState {
     func bookmark() {
         guard let reading = document, let position = filePosition else { return }
         let url = reading.url
-        let alert = NSAlert()
+        let alert = ReaderInputAlert()
         alert.messageText = L("Add Bookmark")
         let field = NSTextField(string: "\(url.deletingPathExtension().lastPathComponent) — \(positionLabel)")
         field.frame = NSRect(x: 0, y: 0, width: 320, height: 24)
         alert.accessoryView = field
+        alert.window.initialFirstResponder = field
         alert.addButton(withTitle: L("Add"))
         alert.addButton(withTitle: L("Cancel"))
         guard alert.runModal() == .alertFirstButtonReturn, document?.id == reading.id, document?.url == url else { return }
@@ -2282,7 +2348,7 @@ extension ReaderState {
         guard canSave, document?.id == reading.id, document?.url == reading.url, generation == loadGeneration else { return false }
         try await commitPDFForm()
         guard document?.id == reading.id, generation == loadGeneration else { return false }
-        guard modified else { status = "No unsaved changes"; return false }
+        guard modified else { showStatusNotice(L("No unsaved changes")); return false }
         stopWatch()
         defer {
             if document?.id == reading.id, generation == loadGeneration { watchFile(reading.url) }
@@ -2296,7 +2362,7 @@ extension ReaderState {
             try await nativePDFDidChange(pages)
             guard document?.id == reading.id, generation == loadGeneration else { return false }
         } else { return false }
-        status = L("Saved")
+        showStatusNotice(L("Saved"))
         return !modified
     }
 
@@ -2880,9 +2946,7 @@ private extension ReaderState {
     }
 
     func saveBookmarks() {
-        guard let data = try? JSONEncoder().encode(bookmarks) else { return }
-        UserDefaults.standard.set(data, forKey: "bookmarks")
-        for reader in ReaderWindows.states where reader !== self { reader.bookmarks = bookmarks }
+        ReaderBookmark.save(bookmarks, excluding: self)
     }
 
     func acknowledgeReadingPreferences(changed keys: Set<String>? = nil) {
