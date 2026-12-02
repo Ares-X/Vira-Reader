@@ -41,7 +41,7 @@ struct ReaderIdleCursor: NSViewRepresentable {
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
             guard let window else { return }
-            let events: NSEvent.EventTypeMask = [.mouseMoved, .leftMouseDown, .rightMouseDown, .otherMouseDown,
+            let events: NSEvent.EventTypeMask = [.mouseMoved, .mouseEntered, .mouseExited, .leftMouseDown, .rightMouseDown, .otherMouseDown,
                 .leftMouseUp, .rightMouseUp, .otherMouseUp, .scrollWheel, .magnify]
             monitor = NSEvent.addLocalMonitorForEvents(matching: events) { [weak self] event in
                 self?.pointerActivity()
@@ -90,14 +90,14 @@ struct ReaderIdleCursor: NSViewRepresentable {
         }
 
         private func schedule() {
-            guard idle == nil, active, NSEvent.pressedMouseButtons == 0 else { return }
+            guard !hiddenForIdle, idle == nil, active, NSEvent.pressedMouseButtons == 0 else { return }
             idle = Task { [weak self] in
                 do { try await Task.sleep(for: .seconds(2)) }
                 catch { return }
                 guard !Task.isCancelled, let self else { return }
                 idle = nil
                 guard active && NSEvent.pressedMouseButtons == 0 && pointerOverPage() else { return }
-                NSCursor.setHiddenUntilMouseMoves(true)
+                NSCursor.hide()
                 hiddenForIdle = true
             }
         }
@@ -134,7 +134,7 @@ struct ReaderIdleCursor: NSViewRepresentable {
             idle?.cancel(); idle = nil
             if hiddenForIdle {
                 hiddenForIdle = false
-                NSCursor.setHiddenUntilMouseMoves(false)
+                NSCursor.unhide()
             }
         }
 
