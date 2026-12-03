@@ -343,6 +343,52 @@ final class LiveReaderPreferencesTests: XCTestCase {
         }
     }
 
+    func testImportedFormatDefaultsKeepValidOverridesAcrossPreferenceRevisions() async throws {
+        _ = NSApplication.shared
+        let savedDefaults = snapshotDefaults()
+        let defaults = UserDefaults.standard
+        let directory = try TemporaryDirectory()
+        let url = directory.url.appendingPathComponent("Portable defaults.txt")
+        try "Reader settings fixture".write(to: url, atomically: true, encoding: .utf8)
+        let state = ReaderState(recordsHistory: false)
+        defer {
+            state.windowClosed()
+            restoreDefaults(savedDefaults)
+            withExtendedLifetime(directory) {}
+        }
+
+        let format = ReadingPosition(page: 10, x: 42, fontSize: 24, lineHeight: 2,
+                                     preferenceRevisions: ["fontSize": 3, "lineHeight": 1])
+        let stored = try JSONEncoder().encode(["text": format])
+        defaults.set(String(decoding: stored, as: UTF8.self), forKey: "formatDefaults")
+        defaults.set(["fontSize": 3, "lineHeight": 2], forKey: "readingPreferenceRevisions")
+        var settings = try XCTUnwrap(JSONSerialization.jsonObject(with:
+            ReaderPreferences.data(matching: "formatDefaults")) as? [String: Any])
+        let exported = try XCTUnwrap(settings["formatDefaults"] as? String)
+        let portable = try XCTUnwrap(JSONDecoder().decode([String: ReadingPosition].self,
+            from: Data(exported.utf8))["text"])
+        XCTAssertEqual(portable.fontSize, 24)
+        XCTAssertNil(portable.lineHeight)
+        XCTAssertNil(portable.preferenceRevisions)
+        XCTAssertEqual(portable.page, 0)
+        XCTAssertNil(portable.x)
+        XCTAssertEqual(defaults.string(forKey: "formatDefaults"), String(decoding: stored, as: UTF8.self))
+
+        defaults.set(["fontSize": 18, "lineHeight": 8], forKey: "readingPreferenceRevisions")
+        settings["fontSize"] = 19
+        settings["lineHeight"] = 1.7
+        try ReaderPreferences.apply(JSONSerialization.data(withJSONObject: settings))
+        state.openWithoutHistory(url)
+        for _ in 0..<500 where state.busy { try await Task.sleep(nanoseconds: 10_000_000) }
+        XCTAssertFalse(state.busy)
+        XCTAssertNil(state.error)
+        XCTAssertEqual(state.document?.url, url)
+        XCTAssertEqual(state.fontSize, 24)
+        XCTAssertEqual(state.lineHeight, 1.7)
+        XCTAssertEqual(state.page, 0)
+        XCTAssertNil(state.location.x)
+    }
+
     private func withBrowserReader(spread: Bool = false,
                                    _ body: (ReaderState, WKWebView, NSWindow) async throws -> Void) async throws {
         _ = NSApplication.shared

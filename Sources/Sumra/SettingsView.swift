@@ -335,8 +335,19 @@ enum ReaderPreferences {
         // Public settings use editable CSS-order points; persistence keeps Codable data.
         preferences["pageMargins"] = try UserDefaults.standard.data(forKey: "pageMargins")
             .map { try JSONDecoder().decode(PageMargins.self, from: $0).shorthand } ?? ""
-        let values = preferences.filter {
+        var values = preferences.filter {
             keys.contains($0.key) && (query.isEmpty || $0.key.localizedCaseInsensitiveContains(query))
+        }
+        if let text = values["formatDefaults"] as? String {
+            let formats = try JSONDecoder().decode([String: ReadingPosition].self, from: Data(text.utf8))
+            let portable = formats.mapValues { position in
+                var settings = applicable(position).formatSettings
+                settings.preferenceRevisions = nil
+                return settings
+            }
+            let encoder = JSONEncoder()
+            encoder.outputFormatting = [.sortedKeys]
+            values["formatDefaults"] = String(decoding: try encoder.encode(portable), as: UTF8.self)
         }
         return try JSONSerialization.data(withJSONObject: values, options: [.prettyPrinted, .sortedKeys])
     }
@@ -351,6 +362,7 @@ enum ReaderPreferences {
         let customThemes = try (values["customThemes"] as? String).map(ReaderTheme.decodeCustom) ?? ReaderTheme.custom()
         let previousCustomThemes = ReaderTheme.custom()
         var pageMarginsData: Data?
+        var formatDefaults: [String: ReadingPosition]?
         if values["customThemes"] != nil, values["customCommands"] == nil,
            let commands = UserDefaults.standard.string(forKey: "customCommands") {
             _ = try ReaderConfiguredCommand.read(commands, customThemes: customThemes)
@@ -381,7 +393,9 @@ enum ReaderPreferences {
             if key == "externalCommands", let string = value as? String { _ = try ExternalReaderCommand.read(string) }
             if key == "toolbarButtons", let string = value as? String { _ = try ReaderToolbarButton.read(string) }
             if key == "customCommands", let string = value as? String { _ = try ReaderConfiguredCommand.read(string, customThemes: customThemes) }
-            if key == "formatDefaults", let string = value as? String { _ = try JSONDecoder().decode([String: ReadingPosition].self, from: Data(string.utf8)) }
+            if key == "formatDefaults", let string = value as? String {
+                formatDefaults = try JSONDecoder().decode([String: ReadingPosition].self, from: Data(string.utf8))
+            }
             if key == "shortcuts", let string = value as? String {
                 let shortcuts = try JSONDecoder().decode([String: String].self, from: Data(string.utf8))
                 for (command, shortcut) in shortcuts {
@@ -389,7 +403,7 @@ enum ReaderPreferences {
                 }
             }
         }
-        for (key, value) in values {
+        for (key, value) in values where key != "formatDefaults" {
             if key == "checkForUpdates", let enabled = value as? Bool { ReaderHelp.setAutomaticUpdateChecks(enabled) }
             else if key == "pageMargins" { UserDefaults.standard.set(pageMarginsData, forKey: key) }
             else { UserDefaults.standard.set(value, forKey: key) }
@@ -397,6 +411,17 @@ enum ReaderPreferences {
         if values["updateChannel"] != nil { ReaderHelp.updateChannelChanged() }
         if values["zoomLevels"] != nil || values["zoomIncrement"] != nil { applyZoomDefaults() }
         applyReadingDefaults(changed: Set(values.keys))
+        if let formatDefaults {
+            // Imported format settings take effect alongside the global settings in this file.
+            let revisions = readingRevisions
+            let formats = formatDefaults.mapValues { position in
+                var settings = position.formatSettings
+                settings.preferenceRevisions = revisions.isEmpty ? nil : revisions
+                return settings
+            }
+            UserDefaults.standard.set(String(decoding: try JSONEncoder().encode(formats), as: UTF8.self),
+                                      forKey: "formatDefaults")
+        }
         if values["toolbarDisplayMode"] != nil { ReaderToolbarDisplayMode.load().apply() }
         if let enabled = values["immersiveControls"] as? Bool {
             for reader in ReaderWindows.states { reader.immersiveControls = enabled }

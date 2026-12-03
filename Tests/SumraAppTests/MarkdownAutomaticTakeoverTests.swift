@@ -61,7 +61,7 @@ final class MarkdownAutomaticTakeoverTests: XCTestCase {
             markdownPassage: .init(path: [0], offset: 3, top: 12, text: "Generated heading", end: false),
             markdownRenderer: .compatible, zoom: 6, fit: "width", flow: "continuous", font: "serif", fontSize: 19,
             lineHeight: 2, margin: 48, userCSS: "p { text-align: left; }", useDocumentCSS: false,
-            automaticLayout: false, scrollbarMode: "shown")
+            automaticLayout: false, scrollbarMode: "shown", preferenceRevisions: ReaderPreferences.readingRevisions)
     }
 }
 #endif

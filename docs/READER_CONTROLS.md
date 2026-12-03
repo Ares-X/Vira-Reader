@@ -105,6 +105,8 @@ visible pointer while in use.
 **View → Format Defaults → Use Current Settings for This Format** saves the
 current settings without changing the reading layout. Brief confirmations for
 actions such as exports disappear automatically.
+Advanced Settings export carries the active format defaults into another
+installation. Imported defaults apply to documents opened after the import.
 
 Close and Command-W use the document window's close capability, including in
 fullscreen when AppKit hides or disables its traffic-light button. An attached
@@ -184,7 +186,8 @@ TXT bookmarks use their existing UTF-16 character anchors to order positions
 within a wrapped source line. Previous/Next Bookmark visits each position and
 wraps in reading order; older line-only bookmarks remain supported.
 Both the bookmarks popout and **Bookmarks Window** offer Rename, Delete and
-Sort by Name in the bookmark context menu. The Bookmarks Window follows
+Sort by Name in the bookmark context menu. The window outlines the bookmark
+whose context menu is open. The Bookmarks Window follows
 **Open Documents In** and can reuse a Welcome window. The popout navigates
 within the current reader window.
 Paged Markdown keeps consecutive headings with their first body text. Existing
@@ -414,8 +417,10 @@ input and preserve the reader's selection and keyboard focus.
 Selecting reader text shows nearby existing Copy, Read, Translate and available
 Highlight actions without taking keyboard focus from the reader.
 
-**Manage Tab Groups** opens, renames and deletes saved tab groups. Saved groups
-follow the current New Window / New Tab / Replace Current opening policy.
+**Manage Tab Groups** opens, renames and deletes saved tab groups. Deleting a
+group keeps the dialog open on a neighboring group until the last group is
+removed. Opening a saved group follows the current New Window / New Tab /
+Replace Current opening policy.
 Restored tabs keep saved order after existing siblings. Saving or renaming a
 group to an existing name offers Replace, Rename or Cancel.
 Saved native tabs, including named tab groups, open their documents only when
@@ -469,7 +474,8 @@ while text inside inline elements remains continuous. Speech highlighting maps
 its UTF-16 offsets back to the original text nodes, including gaps introduced
 for paragraph pauses. Find, Copy and the publication's DOM remain literal.
 Natural completion clears the last highlighted word in both the native and
-browser reader paths.
+browser reader paths. Reader windows connect to system speech when they first
+start speaking.
 
 The document file-browser sheet completes its native close notification before
 opening the selected document, including explicit new-window and new-tab actions.

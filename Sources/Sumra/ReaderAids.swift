@@ -749,21 +749,17 @@ struct BookmarkBrowser: View {
             ScrollView {
                 VStack(spacing: 0) {
                     ForEach(items) { bookmark in
-                        Button { openBookmark(bookmark) } label: {
-                            VStack(alignment: .leading) {
-                                Text(bookmark.title)
-                                Text(URL(fileURLWithPath: bookmark.path).lastPathComponent)
-                                    .font(.caption).foregroundStyle(.secondary)
-                            }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(8)
-                            .contentShape(Rectangle())
+                        let fileName = URL(fileURLWithPath: bookmark.path).lastPathComponent
+                        VStack(alignment: .leading) {
+                            Text(bookmark.title).accessibilityHidden(true)
+                            Text(fileName).font(.caption).foregroundStyle(.secondary).accessibilityHidden(true)
                         }
-                        .buttonStyle(.plain)
-                        .contextMenu {
-                            BookmarkActions(bookmark: bookmark, sortByName: $sortByName) {
-                                ReaderBookmark.save(ReaderBookmark.saved.filter { $0.id != bookmark.id })
-                            }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(8)
+                        // SwiftUI sizes the row; AppKit owns activation and menu tracking.
+                        .overlay {
+                            BookmarkWindowRow(bookmark: bookmark, fileName: fileName, sortByName: $sortByName,
+                                              openBookmark: openBookmark)
                         }
                         Divider()
                     }
@@ -774,6 +770,101 @@ struct BookmarkBrowser: View {
             }
         }.padding().frame(minWidth: 320, minHeight: 240)
         .navigationTitle(L("Bookmarks"))
+    }
+}
+
+private struct BookmarkWindowRow: NSViewRepresentable {
+    let bookmark: ReaderBookmark
+    let fileName: String
+    @Binding var sortByName: Bool
+    let openBookmark: (ReaderBookmark) -> Void
+
+    func makeNSView(context: Context) -> RowButton {
+        let button = RowButton()
+        button.isBordered = false
+        button.title = ""
+        button.setAccessibilityElement(true)
+        button.target = button
+        button.action = #selector(RowButton.open)
+        button.installMenu()
+        return button
+    }
+
+    func updateNSView(_ button: RowButton, context: Context) {
+        button.update(self)
+    }
+
+    func sizeThatFits(_ proposal: ProposedViewSize, nsView: RowButton, context: Context) -> CGSize? {
+        proposal.replacingUnspecifiedDimensions()
+    }
+
+    final class RowButton: NSButton, NSMenuDelegate {
+        private var row: BookmarkWindowRow?
+        private let renameItem = NSMenuItem(title: "", action: #selector(rename), keyEquivalent: "")
+        private let deleteItem = NSMenuItem(title: "", action: #selector(deleteBookmark), keyEquivalent: "")
+        private let sortItem = NSMenuItem(title: "", action: #selector(toggleSort), keyEquivalent: "")
+        private var menuIsOpen = false
+        private var outlineBounds: NSRect { bounds.insetBy(dx: 2, dy: 2) }
+
+        func installMenu() {
+            let menu = NSMenu()
+            for item in [renameItem, deleteItem, sortItem] {
+                item.target = self
+                menu.addItem(item)
+            }
+            menu.delegate = self
+            self.menu = menu
+        }
+
+        func update(_ row: BookmarkWindowRow) {
+            self.row = row
+            setAccessibilityLabel(row.bookmark.title)
+            setAccessibilityHelp(row.fileName)
+            renameItem.title = L("Rename")
+            deleteItem.title = L("Delete")
+            sortItem.title = L("Sort by Name")
+            sortItem.state = row.sortByName ? .on : .off
+        }
+
+        @objc func open() { if let row { row.openBookmark(row.bookmark) } }
+
+        override func accessibilityPerformPress() -> Bool {
+            guard isEnabled else { return false }
+            performClick(nil)
+            return true
+        }
+
+        @objc private func rename() { row?.bookmark.rename() }
+        @objc private func deleteBookmark() {
+            guard let id = row?.bookmark.id else { return }
+            ReaderBookmark.save(ReaderBookmark.saved.filter { $0.id != id })
+        }
+        @objc private func toggleSort() { row?.sortByName.toggle() }
+
+        func menuWillOpen(_ menu: NSMenu) {
+            menuIsOpen = true
+            needsDisplay = true
+            displayIfNeeded()
+        }
+
+        func menuDidClose(_ menu: NSMenu) {
+            menuIsOpen = false
+            needsDisplay = true
+        }
+
+        override var focusRingMaskBounds: NSRect { outlineBounds }
+        override func drawFocusRingMask() {
+            NSBezierPath(roundedRect: outlineBounds, xRadius: 5, yRadius: 5).fill()
+        }
+
+        override func draw(_ dirtyRect: NSRect) {
+            super.draw(dirtyRect)
+            guard menuIsOpen else { return }
+            NSColor.keyboardFocusIndicatorColor.setStroke()
+            let outline = NSBezierPath(roundedRect: outlineBounds, xRadius: 5, yRadius: 5)
+            outline.lineWidth = 2
+            outline.stroke()
+        }
     }
 }
 
