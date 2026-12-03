@@ -1157,7 +1157,7 @@ struct ReaderListKeys: NSViewRepresentable {
     let focus: ReaderListFocus
     let initiallyFocused: Bool
     let move: (MoveCommandDirection) -> Void
-    let submit: () -> Void
+    var submit: (() -> Void)? = nil
     let close: () -> Void
 
     func makeNSView(context: Context) -> KeyView {
@@ -1201,7 +1201,7 @@ struct ReaderListKeys: NSViewRepresentable {
         override func keyDown(with event: NSEvent) { interpretKeyEvents([event]) }
         override func moveUp(_ sender: Any?) { parent?.move(.up) }
         override func moveDown(_ sender: Any?) { parent?.move(.down) }
-        override func insertNewline(_ sender: Any?) { parent?.submit() }
+        override func insertNewline(_ sender: Any?) { parent?.submit?() }
         override func cancelOperation(_ sender: Any?) { parent?.close() }
     }
 }

@@ -396,21 +396,34 @@ final class NativePDFToolsTests: XCTestCase {
         let directory = try fixtureDirectory()
         func book(_ name: String) -> Data {
             let commands = "BT /F1 12 Tf 20 40 Td (\(name) page body) Tj ET\n"
-            return rawPDF([
-                "<< /Type /Catalog /Pages 2 0 R /Outlines 8 0 R >>",
+            let externalOutlines = name == "B"
+            let names = externalOutlines ? "/Names << /Dests << /Names [(Section) << /D [3 0 R /XYZ null 290 1.25] >>] >> >>" : ""
+            var objects = [
+                "<< /Type /Catalog /Pages 2 0 R /Outlines 8 0 R \(names) >>",
                 "<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>",
                 "<< /Type /Page /Parent 2 0 R /MediaBox [10 20 310 420] /Rotate 90 /Resources << /Font << /F1 12 0 R >> >> /Contents 13 0 R /Annots [5 0 R 6 0 R 7 0 R] >>",
                 "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Resources << >> >>",
                 "<< /Type /Annot /Subtype /Link /Rect [20 100 100 140] /A << /S /URI /URI (https://example.org/\(name)) >> >>",
                 "<< /Type /Annot /Subtype /Link /Rect [20 160 100 200] /Dest [4 0 R /Fit] >>",
                 "<< /Type /Annot /Subtype /Square /Rect [20 250 100 300] /Contents (Not grafted) >>",
-                "<< /Type /Outlines /First 9 0 R /Last 11 0 R /Count 3 >>",
+                "<< /Type /Outlines /First 9 0 R /Last \(externalOutlines ? 18 : 11) 0 R /Count \(externalOutlines ? 7 : 3) >>",
                 "<< /Title (\(name) group) /Parent 8 0 R /First 10 0 R /Last 10 0 R /Count 1 /Next 11 0 R >>",
                 "<< /Title (\(name) child) /Parent 9 0 R /Dest [4 0 R /Fit] >>",
-                "<< /Title (\(name) start) /Parent 8 0 R /Prev 9 0 R /Dest [3 0 R /Fit] >>",
+                "<< /Title (\(name) start) /Parent 8 0 R /Prev 9 0 R /Dest [3 0 R /Fit] \(externalOutlines ? "/Next 14 0 R" : "") >>",
                 "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
                 "<< /Length \(commands.utf8.count) >>\nstream\n\(commands)endstream"
-            ])
+            ]
+            if externalOutlines {
+                objects += [
+                    "<< /Title (Website) /Parent 8 0 R /Prev 11 0 R /Next 15 0 R /A << /S /URI /URI (https://example.org/guide#overview) >> >>",
+                    "<< /Title (Remote section) /Parent 8 0 R /Prev 14 0 R /Next 16 0 R /A << /S /GoToR /F 19 0 R /D (Part A & 100% #) /NewWindow true /Next << /S /URI /URI (https://example.org/next) >> >> >>",
+                    "<< /Title (Website parent) /Parent 8 0 R /Prev 15 0 R /Next 18 0 R /First 17 0 R /Last 17 0 R /Count -1 /A << /S /URI /URI (https://example.org/parent) >> >>",
+                    "<< /Title (Website child) /Parent 16 0 R /Dest (Section) >>",
+                    "<< /Title (Remote page) /Parent 8 0 R /Prev 16 0 R /A << /S /GoToR /F << /Type /Filespec /FS /URL /F (https://example.org/Other%20Book.pdf) >> /D [7 /XYZ null 66 null] >> >>",
+                    "<< /Type /Filespec /F (Other Book #2.pdf) >>"
+                ]
+            }
+            return rawPDF(objects)
         }
         let a = directory.appendingPathComponent("a.pdf"), b = directory.appendingPathComponent("b.pdf")
         let aBytes = book("A"), bBytes = book("B")
@@ -431,9 +444,56 @@ final class NativePDFToolsTests: XCTestCase {
             XCTAssertTrue(try merged.pdfAnnotations(index).isEmpty, "pdfmerge does not graft other annotations or fields")
         }
         let outline = try merged.outline()
-        XCTAssertEqual(outline.map(\.title), ["A group", "A child", "A start", "B group", "B child", "B start"])
-        XCTAssertEqual(outline.map(\.depth), [0, 1, 0, 0, 1, 0])
-        XCTAssertEqual(outline.map(\.page), [1, 1, 0, 3, 3, 2])
+        XCTAssertEqual(outline.map(\.title), ["A group", "A child", "A start", "B group", "B child", "B start",
+                                              "Website", "Remote section", "Website parent", "Website child", "Remote page"])
+        XCTAssertEqual(outline.map(\.depth), [0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 0])
+        XCTAssertEqual(outline.map(\.page), [1, 1, 0, 3, 3, 2, nil, nil, nil, 2, nil])
+        let originalOutline = try NativeFile(b, engine: .mupdf).outline()
+        for title in ["Website", "Remote section", "Website parent", "Remote page"] {
+            let original = try XCTUnwrap(originalOutline.first { $0.title == title })
+            XCTAssertEqual(outline.first { $0.title == title }?.target, original.target)
+        }
+        let child = try XCTUnwrap(outline.first { $0.title == "Website child" })
+        let destination = try XCTUnwrap(merged.pdfResolveDestination(child.target, pdfCoordinates: true))
+        XCTAssertEqual(destination.page, 2)
+        XCTAssertNil(destination.x)
+        XCTAssertEqual(destination.y, 290)
+        XCTAssertEqual(destination.zoom, 1.25)
+
+        let raw = try XCTUnwrap(CGPDFDocument(output as CFURL))
+        func dictionary(_ node: CGPDFDictionaryRef, _ key: String) throws -> CGPDFDictionaryRef {
+            var value: CGPDFDictionaryRef?
+            XCTAssertTrue(CGPDFDictionaryGetDictionary(node, key, &value))
+            return try XCTUnwrap(value)
+        }
+        func name(_ node: CGPDFDictionaryRef, _ key: String) throws -> String {
+            var value: UnsafePointer<CChar>?
+            XCTAssertTrue(CGPDFDictionaryGetName(node, key, &value))
+            return String(cString: try XCTUnwrap(value))
+        }
+        func string(_ node: CGPDFDictionaryRef, _ key: String) throws -> String {
+            var value: CGPDFStringRef?
+            XCTAssertTrue(CGPDFDictionaryGetString(node, key, &value))
+            return try XCTUnwrap(CGPDFStringCopyTextString(XCTUnwrap(value))) as String
+        }
+        let root = try dictionary(XCTUnwrap(raw.catalog), "Outlines")
+        let first = try dictionary(root, "First"), last = try dictionary(root, "Last")
+        let parent = try dictionary(last, "Prev"), remote = try dictionary(parent, "Prev")
+        let website = try dictionary(remote, "Prev")
+        let remoteAction = try dictionary(remote, "A"), pageAction = try dictionary(last, "A")
+        XCTAssertEqual(try name(dictionary(website, "A"), "S"), "URI")
+        XCTAssertEqual(try string(dictionary(parent, "A"), "URI"), "https://example.org/parent")
+        XCTAssertEqual(try name(remoteAction, "S"), "GoToR")
+        XCTAssertEqual(try string(remoteAction, "D"), "Part A & 100% #")
+        XCTAssertEqual(try string(dictionary(remoteAction, "F"), "F"), "Other Book #2.pdf")
+        XCTAssertFalse(CGPDFDictionaryGetObject(remote, "Dest", nil))
+        XCTAssertFalse(CGPDFDictionaryGetObject(remoteAction, "Next", nil))
+        XCTAssertEqual(try name(pageAction, "S"), "GoToR")
+        XCTAssertEqual(try name(dictionary(pageAction, "F"), "FS"), "URL")
+        var count: CGPDFInteger = 0
+        XCTAssertTrue(CGPDFDictionaryGetInteger(root, "Count", &count)); XCTAssertEqual(count, 10)
+        XCTAssertTrue(CGPDFDictionaryGetInteger(first, "Count", &count)); XCTAssertEqual(count, 1)
+        XCTAssertTrue(CGPDFDictionaryGetInteger(parent, "Count", &count)); XCTAssertEqual(count, -1)
         let existingOutput = try Data(contentsOf: output)
         XCTAssertThrowsError(try NativePDFTools.merge(sources: [(a, ""), (directory.appendingPathComponent("missing.pdf"), "")], destination: output))
         XCTAssertEqual(try Data(contentsOf: output), existingOutput, "An unreadable source must not silently produce a partial merge")
