@@ -6,7 +6,7 @@ let languages = registration["CFBundleLocalizations"] as! [String]
 let catalogNames = try files.contentsOfDirectory(at: catalogs, includingPropertiesForKeys: nil)
     .filter { $0.pathExtension == "lproj" }.map { $0.deletingPathExtension().lastPathComponent }.sorted()
 precondition(languages == catalogNames)
-precondition(languages.contains("en") && languages.contains("zh-Hans") && languages.contains("fr"))
+precondition(languages == ["ar", "de", "en", "es", "fr", "hi", "it", "ja", "ko", "pt-BR", "pt-PT", "ru", "zh-Hans", "zh-Hant"])
 precondition(registration["CFBundleDevelopmentRegion"] as? String == "en")
 let probeSource = scratch.appendingPathComponent("LocaleProbe.swift")
 try """
@@ -28,7 +28,7 @@ info["CFBundlePackageType"] = "APPL"
 try PropertyListSerialization.data(fromPropertyList: info, format: .xml, options: 0)
     .write(to: app.appendingPathComponent("Contents/Info.plist"))
 var panelStrings = [String: [String]]()
-for (preference, expected) in [("zh-Hans", "zh-Hans"), ("en", "en"), ("fr", "fr"), ("eo", "en")] {
+for (preference, expected) in [("zh-Hans", "zh-Hans"), ("en", "en"), ("fr", "fr"), ("ms", "en")] {
     // This argument affects only the probe process; no user or global defaults change.
     let output = try run([executable.path, "-AppleLanguages", "(\(preference))", "-language", "zh-Hans"])
     let result = try JSONSerialization.jsonObject(with: Data(output.utf8)) as! [String: String]
@@ -39,7 +39,7 @@ for (preference, expected) in [("zh-Hans", "zh-Hans"), ("en", "en"), ("fr", "fr"
 }
 // Apple owns the translations and may revise their wording between OS releases.
 // Check language negotiation against this runtime's English result instead.
-precondition(panelStrings["eo"] == panelStrings["en"])
+precondition(panelStrings["ms"] == panelStrings["en"])
 precondition(panelStrings["zh-Hans"] != panelStrings["en"])
 precondition(panelStrings["fr"] != panelStrings["en"])
-print("Localization registration and nonvisible AppKit panels passed: Chinese, English, French, unsupported-language English fallback; in-app override leaves AppKit unchanged.")
+print("Core language registration and AppKit panels passed: Chinese, English, French, and retired Malay fallback to English.")

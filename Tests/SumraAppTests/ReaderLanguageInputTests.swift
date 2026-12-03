@@ -217,9 +217,9 @@ final class ReaderLanguageInputTests: XCTestCase {
         defer { state.windowClosed(); close(window) }
         for readingRTL in [false, true] {
             state.rtl = readingRTL
-            for language in ["en", "ar", "he", "ja"] {
+            for language in ["en", "ar", "ja"] {
                 defaults.set(language, forKey: "language")
-                let rtl = language == "ar" || language == "he"
+                let rtl = language == "ar"
                 let direction: LayoutDirection = rtl ? .rightToLeft : .leftToRight
                 try await settle(host) {
                     first.direction == direction && first.window === window && second.window === window &&

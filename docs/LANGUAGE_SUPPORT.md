@@ -67,22 +67,19 @@ depend on macOS and have not received a full language-by-language review.
 
 ## Interface translations
 
-Settings offers 25 common language/region options: English, Simplified and
-Traditional Chinese, Arabic, Bengali, Dutch, French, German, Hebrew, Hindi,
-Indonesian, Italian, Japanese, Korean, Malay, Persian, Polish, Brazilian and
-European Portuguese, Russian, Spanish, Thai, Turkish, Ukrainian and Vietnamese.
-All retained catalogs cover the 676 inventoried translatable UI keys. English
-uses source text. The other 48 interface catalogs were removed; saved choices
-and old exported settings resolve to System. Document reading remains independent
-of the interface language list.
+Settings offers English, Simplified and Traditional Chinese, Arabic, French,
+German, Hindi, Italian, Japanese, Korean, Brazilian and European Portuguese,
+Russian, and Spanish. These 14 interface language and region options cover the
+managed UI inventory. English uses source text. Saved or imported choices for
+previously shipped languages resolve to System. The reading engine and document
+fonts have their own language coverage.
 
 The app bundle declares these shipped catalog languages to macOS. With System
 selected, managed labels and standard AppKit menus/panels follow macOS's preferred
 supported language at application launch, with English as the development-language
-fallback. Changing macOS preferred languages requires relaunching Sumra. An explicit
-in-app language choice updates Sumra-managed labels immediately; it does not change
-macOS/provider preferences or relocalize standard AppKit menus and system panels.
-Those continue to use the language macOS selected at launch.
+fallback. Vira Reader uses new macOS language preferences at the next launch.
+An explicit in-app selection updates reader labels immediately. Standard AppKit
+menus and system panels use the language macOS selected at launch.
 
 This is source-key coverage, not proof of translation or typography quality.
 Native-speaker review remains welcome. [The October 24 follow-up](LOCALIZATION_UX_20261024.md)

@@ -5,13 +5,13 @@ import Foundation
 enum ReaderLocalization {
     static var languages: [String] { ["system"] + bundles.keys.sorted() }
 
-    // These IDs shipped before interface support was limited to common languages.
-    // Keep saved preferences and exported settings readable without bundling the catalogs.
+    // Accept previously shipped IDs when importing older settings.
     static let retiredLanguages: Set<String> = [
-        "af", "az", "be", "bg", "bs", "ca", "ca-ES-valencia", "ckb", "co", "cs", "cy", "da",
-        "el", "et", "eu", "fi", "fo", "fy", "ga", "gl", "hr", "hu", "hy", "jv", "ka", "kw",
-        "lt", "lv", "mk", "ml", "my", "nb", "ne", "nn", "pa", "ro", "sat", "si", "sk",
-        "sl", "sn", "sq", "sr-Cyrl", "sr-Latn", "sv", "ta", "tl", "uz"
+        "af", "az", "be", "bg", "bn", "bs", "ca", "ca-ES-valencia", "ckb", "co", "cs", "cy", "da",
+        "el", "et", "eu", "fa", "fi", "fo", "fy", "ga", "gl", "he", "hr", "hu", "hy", "id",
+        "jv", "ka", "kw", "lt", "lv", "mk", "ml", "ms", "my", "nb", "ne", "nl", "nn",
+        "pa", "pl", "ro", "sat", "si", "sk", "sl", "sn", "sq", "sr-Cyrl", "sr-Latn",
+        "sv", "ta", "th", "tl", "tr", "uk", "uz", "vi"
     ]
 
     static func selection(_ selected: String) -> String {

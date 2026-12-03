@@ -61,11 +61,11 @@ final class ReaderPreferencesTests: XCTestCase {
     func testRetiredLanguageExportAndImportUseSystemWithoutRejectingOtherSettings() throws {
         try preservingTypography {
             let defaults = UserDefaults.standard
-            defaults.set("sat", forKey: "language")
+            defaults.set("ms", forKey: "language")
             let exported = try XCTUnwrap(JSONSerialization.jsonObject(with: ReaderPreferences.data(matching: "language")) as? [String: String])
             XCTAssertEqual(exported["language"], "system")
-            XCTAssertEqual(defaults.string(forKey: "language"), "sat", "Export must not mutate saved preferences")
-            try ReaderPreferences.apply(Data("{\"language\":\"sat\",\"margin\":120}".utf8))
+            XCTAssertEqual(defaults.string(forKey: "language"), "ms", "Export must not mutate saved preferences")
+            try ReaderPreferences.apply(Data("{\"language\":\"ms\",\"margin\":120}".utf8))
             XCTAssertEqual(defaults.string(forKey: "language"), "system")
             XCTAssertEqual(defaults.double(forKey: "margin"), 120)
             XCTAssertThrowsError(try ReaderPreferences.apply(Data("{\"language\":\"not-a-supported-language\",\"margin\":80}".utf8)))
