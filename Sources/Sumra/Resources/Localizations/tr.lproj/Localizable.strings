@@ -811,3 +811,36 @@
 
 "Show Tab Bar" = "Sekme Çubuğunu Göster";
 "Hide Tab Bar" = "Sekme Çubuğunu Gizle";
+
+/* Reader feedback */
+"Annotation copied" = "Açıklama kopyalandı";
+"Browser printing was cancelled or did not complete." = "Tarayıcıdan yazdırma iptal edildi veya tamamlanmadı.";
+"Hide Idle Cursor in Full Screen" = "Tam Ekranda Hareketsiz İşaretçiyi Gizle";
+"No numbered chapter headings found" = "Numaralı bölüm başlığı bulunamadı";
+"No text in the selection" = "Seçimde metin yok";
+"No unsaved changes" = "Kaydedilmemiş değişiklik yok";
+"Page or label not found" = "Sayfa veya sayfa etiketi bulunamadı";
+"Place the text cursor before reading aloud" = "Sesli okumaya başlamadan önce metin imlecini başlangıç konumuna yerleştirin";
+"Select text to find" = "Aranacak metni seçin";
+
+/* Window diagnostics */
+"Diagnostics" = "Tanılama";
+"Window Diagnostics" = "Pencere Tanılama";
+"Record Window Diagnostics" = "Pencere Tanılamasını Kaydet";
+"Off by default. When enabled, recording stays on after restarting Vira Reader." = "Varsayılan olarak kapalıdır. Etkinleştirildiğinde Vira Reader yeniden başlatıldıktan sonra da kayıt açık kalır.";
+"Privacy and Retention" = "Gizlilik ve Saklama";
+"Records only Vira Reader window, tab and full-screen events. Does not record file names, paths, document contents or keystrokes. Nothing is uploaded automatically." = "Yalnızca Vira Reader’ın pencere, sekme ve tam ekran olayları kaydedilir. Dosya adları, yollar, belge içerikleri veya tuş vuruşları kaydedilmez. Hiçbir veri otomatik olarak yüklenmez.";
+"Each recording is kept separately until you delete it from the diagnostics folder. Export a ZIP archive to attach to a GitHub issue." = "Her kayıt, siz tanılama klasöründen silene kadar ayrı ayrı saklanır. Bir GitHub sorununa eklemek için ZIP arşivi olarak dışa aktarın.";
+"Mark Current Window State" = "Geçerli Pencere Durumunu İşaretle";
+"Export Window Diagnostics…" = "Pencere Tanılamasını Dışa Aktar…";
+"Show Diagnostics Folder" = "Tanılama Klasörünü Göster";
+"%1$ld recording files · %2$@" = "%1$ld kayıt dosyası · %2$@";
+"Window diagnostics could not be recorded. Earlier logs have been kept." = "Pencere tanılaması kaydedilemedi. Önceki günlükler korundu.";
+"Export Window Diagnostics" = "Pencere Tanılamasını Dışa Aktar";
+"Export Failed" = "Dışa Aktarma Başarısız";
+"Window diagnostics could not be exported. Earlier logs have been kept." = "Pencere tanılaması dışa aktarılamadı. Önceki günlükler korundu.";
+"Unable to Open Diagnostics Folder" = "Tanılama Klasörü Açılamıyor";
+"The diagnostics folder could not be opened." = "Tanılama klasörü açılamadı.";
+"No Window Diagnostics" = "Pencere Tanılama Kaydı Yok";
+"Enable window diagnostics, reproduce the problem, then export the report." = "Pencere tanılamasını etkinleştirin, sorunu yeniden oluşturun ve ardından raporu dışa aktarın.";
+"Window diagnostics could not be read. Earlier logs have been kept." = "Pencere tanılaması okunamadı. Önceki günlükler korundu.";

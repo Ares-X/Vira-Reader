@@ -811,3 +811,36 @@
 
 "Show Tab Bar" = "ট্যাব বার দেখান";
 "Hide Tab Bar" = "ট্যাব বার লুকান";
+
+/* Reader feedback */
+"Annotation copied" = "টীকা অনুলিপি করা হয়েছে";
+"Browser printing was cancelled or did not complete." = "ব্রাউজার থেকে মুদ্রণ বাতিল হয়েছে বা সম্পন্ন হয়নি।";
+"Hide Idle Cursor in Full Screen" = "পূর্ণ পর্দায় নিষ্ক্রিয় পয়েন্টার লুকান";
+"No numbered chapter headings found" = "নম্বরযুক্ত কোনো অধ্যায়ের শিরোনাম পাওয়া যায়নি";
+"No text in the selection" = "নির্বাচিত অংশে কোনো পাঠ নেই";
+"No unsaved changes" = "সংরক্ষণ করা হয়নি এমন কোনো পরিবর্তন নেই";
+"Page or label not found" = "পৃষ্ঠা বা পৃষ্ঠার লেবেল পাওয়া যায়নি";
+"Place the text cursor before reading aloud" = "যেখান থেকে জোরে পড়া শুরু হবে সেখানে টেক্সট কার্সর রাখুন";
+"Select text to find" = "যে পাঠ খুঁজতে চান তা বাছুন";
+
+/* Window diagnostics */
+"Diagnostics" = "সমস্যা নির্ণয়";
+"Window Diagnostics" = "উইন্ডোর সমস্যা নির্ণয়";
+"Record Window Diagnostics" = "উইন্ডোর সমস্যা নির্ণয়ের তথ্য রেকর্ড করুন";
+"Off by default. When enabled, recording stays on after restarting Vira Reader." = "ডিফল্টভাবে বন্ধ থাকে। চালু করলে Vira Reader পুনরায় চালু করার পরও রেকর্ডিং চালু থাকে।";
+"Privacy and Retention" = "গোপনীয়তা ও সংরক্ষণ";
+"Records only Vira Reader window, tab and full-screen events. Does not record file names, paths, document contents or keystrokes. Nothing is uploaded automatically." = "শুধু Vira Reader-এর উইন্ডো, ট্যাব ও পূর্ণ পর্দার ঘটনাগুলো রেকর্ড করা হয়। ফাইলের নাম, পাথ, নথির বিষয়বস্তু বা কী চাপার তথ্য রেকর্ড করা হয় না। কোনো কিছুই স্বয়ংক্রিয়ভাবে আপলোড হয় না।";
+"Each recording is kept separately until you delete it from the diagnostics folder. Export a ZIP archive to attach to a GitHub issue." = "সমস্যা নির্ণয়ের ফোল্ডার থেকে মুছে ফেলার আগ পর্যন্ত প্রতিটি রেকর্ড আলাদাভাবে রাখা হয়। GitHub ইস্যুতে সংযুক্ত করতে একটি ZIP আর্কাইভ রপ্তানি করুন।";
+"Mark Current Window State" = "উইন্ডোর বর্তমান অবস্থা চিহ্নিত করুন";
+"Export Window Diagnostics…" = "উইন্ডোর সমস্যা নির্ণয়ের তথ্য রপ্তানি করুন…";
+"Show Diagnostics Folder" = "সমস্যা নির্ণয়ের ফোল্ডার দেখান";
+"%1$ld recording files · %2$@" = "রেকর্ড ফাইল: %1$ld · %2$@";
+"Window diagnostics could not be recorded. Earlier logs have been kept." = "উইন্ডোর সমস্যা নির্ণয়ের তথ্য রেকর্ড করা যায়নি। আগের লগগুলো রাখা হয়েছে।";
+"Export Window Diagnostics" = "উইন্ডোর সমস্যা নির্ণয়ের তথ্য রপ্তানি করুন";
+"Export Failed" = "রপ্তানি ব্যর্থ হয়েছে";
+"Window diagnostics could not be exported. Earlier logs have been kept." = "উইন্ডোর সমস্যা নির্ণয়ের তথ্য রপ্তানি করা যায়নি। আগের লগগুলো রাখা হয়েছে।";
+"Unable to Open Diagnostics Folder" = "সমস্যা নির্ণয়ের ফোল্ডার খোলা যাচ্ছে না";
+"The diagnostics folder could not be opened." = "সমস্যা নির্ণয়ের ফোল্ডার খোলা যায়নি।";
+"No Window Diagnostics" = "উইন্ডোর সমস্যা নির্ণয়ের কোনো রেকর্ড নেই";
+"Enable window diagnostics, reproduce the problem, then export the report." = "উইন্ডোর সমস্যা নির্ণয় চালু করুন, সমস্যাটি আবার ঘটান, তারপর প্রতিবেদনটি রপ্তানি করুন।";
+"Window diagnostics could not be read. Earlier logs have been kept." = "উইন্ডোর সমস্যা নির্ণয়ের তথ্য পড়া যায়নি। আগের লগগুলো রাখা হয়েছে।";

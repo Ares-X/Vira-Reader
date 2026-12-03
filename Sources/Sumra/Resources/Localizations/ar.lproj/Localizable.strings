@@ -811,3 +811,36 @@
 
 "Show Tab Bar" = "إظهار شريط علامات التبويب";
 "Hide Tab Bar" = "إخفاء شريط علامات التبويب";
+
+/* Reader feedback */
+"Annotation copied" = "تم نسخ التعليق التوضيحي";
+"Browser printing was cancelled or did not complete." = "أُلغيت الطباعة من المتصفح أو لم تكتمل.";
+"Hide Idle Cursor in Full Screen" = "إخفاء المؤشر عند عدم تحريكه في وضع ملء الشاشة";
+"No numbered chapter headings found" = "لم يُعثر على عناوين فصول مرقّمة";
+"No text in the selection" = "لا يوجد نص في التحديد";
+"No unsaved changes" = "لا توجد تغييرات غير محفوظة";
+"Page or label not found" = "لم يُعثر على الصفحة أو تسميتها";
+"Place the text cursor before reading aloud" = "ضع مؤشر النص عند الموضع الذي تريد بدء القراءة بصوت عالٍ منه";
+"Select text to find" = "حدّد النص المراد البحث عنه";
+
+/* Window diagnostics */
+"Diagnostics" = "التشخيص";
+"Window Diagnostics" = "تشخيص النوافذ";
+"Record Window Diagnostics" = "تسجيل تشخيص النوافذ";
+"Off by default. When enabled, recording stays on after restarting Vira Reader." = "التسجيل متوقف بشكل افتراضي. إذا فعّلته، فسيظل مفعّلًا بعد إعادة تشغيل Vira Reader.";
+"Privacy and Retention" = "الخصوصية والاحتفاظ";
+"Records only Vira Reader window, tab and full-screen events. Does not record file names, paths, document contents or keystrokes. Nothing is uploaded automatically." = "لا يتضمن التسجيل سوى الأحداث المتعلقة بالنوافذ وعلامات التبويب ووضع ملء الشاشة في Vira Reader. لا تُسجّل أسماء الملفات أو مساراتها أو محتويات المستندات أو ضغطات المفاتيح. لا يُرفع أي شيء تلقائيًا.";
+"Each recording is kept separately until you delete it from the diagnostics folder. Export a ZIP archive to attach to a GitHub issue." = "يُحفظ كل تسجيل على حدة حتى تحذفه من مجلد التشخيص. صدّر أرشيف ZIP لإرفاقه ببلاغ على GitHub.";
+"Mark Current Window State" = "وضع علامة على حالة النافذة الحالية";
+"Export Window Diagnostics…" = "تصدير تشخيص النوافذ…";
+"Show Diagnostics Folder" = "إظهار مجلد التشخيص";
+"%1$ld recording files · %2$@" = "ملفات التسجيل: %1$ld · %2$@";
+"Window diagnostics could not be recorded. Earlier logs have been kept." = "تعذّر تسجيل تشخيص النوافذ. تم الاحتفاظ بالسجلات السابقة.";
+"Export Window Diagnostics" = "تصدير تشخيص النوافذ";
+"Export Failed" = "فشل التصدير";
+"Window diagnostics could not be exported. Earlier logs have been kept." = "تعذّر تصدير تشخيص النوافذ. تم الاحتفاظ بالسجلات السابقة.";
+"Unable to Open Diagnostics Folder" = "تعذّر فتح مجلد التشخيص";
+"The diagnostics folder could not be opened." = "لم يُفتح مجلد التشخيص.";
+"No Window Diagnostics" = "لا توجد سجلات تشخيص للنوافذ";
+"Enable window diagnostics, reproduce the problem, then export the report." = "فعّل تشخيص النوافذ وأعد إحداث المشكلة، ثم صدّر التقرير.";
+"Window diagnostics could not be read. Earlier logs have been kept." = "تعذّرت قراءة تشخيص النوافذ. تم الاحتفاظ بالسجلات السابقة.";

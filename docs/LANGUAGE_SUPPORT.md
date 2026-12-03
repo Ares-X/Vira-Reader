@@ -95,10 +95,11 @@ python3 scripts/audit-localizations.py --check --json build/localization-audit.j
 
 The audit checks catalog syntax, duplicate/empty entries, format placeholders
 and the bundled coverage data. Its inventory includes literal `L(...)` calls
-and the explicit dynamic menu, fit, theme, icon and choice-list owners. English
-uses its source strings and does not require duplicated translation entries;
-invariant product/theme names and format acronyms are not counted as missing
-translations. It does not infer completion from catalog sizes.
+and explicit keys for dynamic menu labels, fit modes, themes, icons, choice
+lists and window diagnostics alerts. English uses its source strings without
+duplicate translation entries. Invariant product and theme names and format
+acronyms are excluded from coverage. Catalog size alone does not establish
+translation coverage.
 
 After adding UI keys or translations, refresh derived coverage with
 `python3 scripts/audit-localizations.py --write-coverage`, then rerun the audit.

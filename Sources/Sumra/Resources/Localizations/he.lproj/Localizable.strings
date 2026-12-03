@@ -811,3 +811,36 @@
 
 "Show Tab Bar" = "הצגת סרגל הכרטיסיות";
 "Hide Tab Bar" = "הסתרת סרגל הכרטיסיות";
+
+/* Reader feedback */
+"Annotation copied" = "ההערה הועתקה";
+"Browser printing was cancelled or did not complete." = "ההדפסה מהדפדפן בוטלה או לא הושלמה.";
+"Hide Idle Cursor in Full Screen" = "הסתרת המצביע כשאינו זז במסך מלא";
+"No numbered chapter headings found" = "לא נמצאו כותרות פרקים ממוספרות";
+"No text in the selection" = "אין טקסט בקטע שנבחר";
+"No unsaved changes" = "אין שינויים שלא נשמרו";
+"Page or label not found" = "העמוד או תווית העמוד לא נמצאו";
+"Place the text cursor before reading aloud" = "יש להציב את סמן הטקסט במקום שבו תתחיל ההקראה";
+"Select text to find" = "יש לבחור את הטקסט לחיפוש";
+
+/* Window diagnostics */
+"Diagnostics" = "אבחון";
+"Window Diagnostics" = "אבחון חלונות";
+"Record Window Diagnostics" = "תיעוד אבחון חלונות";
+"Off by default. When enabled, recording stays on after restarting Vira Reader." = "התיעוד כבוי כברירת מחדל. לאחר הפעלתו הוא נשאר פעיל גם אחרי הפעלה מחדש של Vira Reader.";
+"Privacy and Retention" = "פרטיות ושמירת נתונים";
+"Records only Vira Reader window, tab and full-screen events. Does not record file names, paths, document contents or keystrokes. Nothing is uploaded automatically." = "מתועדים רק אירועים הקשורים לחלונות, לכרטיסיות ולמצב מסך מלא ב־Vira Reader. שמות קבצים, נתיבים, תוכן מסמכים והקשות מקלדת אינם מתועדים. אין העלאה אוטומטית של נתונים.";
+"Each recording is kept separately until you delete it from the diagnostics folder. Export a ZIP archive to attach to a GitHub issue." = "כל תיעוד נשמר בנפרד עד למחיקתו מתיקיית האבחון. יש לייצא ארכיון ZIP כדי לצרף אותו לדיווח תקלה ב־GitHub.";
+"Mark Current Window State" = "סימון מצב החלון הנוכחי";
+"Export Window Diagnostics…" = "ייצוא אבחון חלונות…";
+"Show Diagnostics Folder" = "הצגת תיקיית האבחון";
+"%1$ld recording files · %2$@" = "קובצי תיעוד: %1$ld · %2$@";
+"Window diagnostics could not be recorded. Earlier logs have been kept." = "לא ניתן היה לתעד את אבחון החלונות. היומנים הקודמים נשמרו.";
+"Export Window Diagnostics" = "ייצוא אבחון חלונות";
+"Export Failed" = "הייצוא נכשל";
+"Window diagnostics could not be exported. Earlier logs have been kept." = "לא ניתן היה לייצא את אבחון החלונות. היומנים הקודמים נשמרו.";
+"Unable to Open Diagnostics Folder" = "לא ניתן לפתוח את תיקיית האבחון";
+"The diagnostics folder could not be opened." = "לא ניתן היה לפתוח את תיקיית האבחון.";
+"No Window Diagnostics" = "אין תיעוד אבחון חלונות";
+"Enable window diagnostics, reproduce the problem, then export the report." = "יש להפעיל את אבחון החלונות, לשחזר את התקלה ואז לייצא את הדוח.";
+"Window diagnostics could not be read. Earlier logs have been kept." = "לא ניתן היה לקרוא את אבחון החלונות. היומנים הקודמים נשמרו.";

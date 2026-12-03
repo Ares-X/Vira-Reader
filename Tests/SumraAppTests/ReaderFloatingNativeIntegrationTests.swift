@@ -362,7 +362,6 @@ final class ReaderFloatingNativeIntegrationTests: XCTestCase {
         let role: NSAccessibility.Role
         let label: String?
         let value: String?
-        let help: String?
         let frame: CGRect
         let identifier: String?
         func accessibilityRole() -> NSAccessibility.Role { role }
@@ -401,8 +400,7 @@ final class ReaderFloatingNativeIntegrationTests: XCTestCase {
                 width: size.width, height: size.height)
             let item = AccessibleElement(role: NSAccessibility.Role(rawValue: attribute(element, kAXRoleAttribute) as? String ?? ""),
                 label: attribute(element, kAXDescriptionAttribute) as? String ?? attribute(element, kAXTitleAttribute) as? String,
-                value: attribute(element, kAXValueAttribute) as? String,
-                help: attribute(element, kAXHelpAttribute) as? String, frame: frame,
+                value: attribute(element, kAXValueAttribute) as? String, frame: frame,
                 identifier: attribute(element, kAXIdentifierAttribute) as? String)
             return [item] + (attribute(element, kAXChildrenAttribute) as? [AXUIElement] ?? []).flatMap(descendants)
         }
@@ -419,9 +417,10 @@ final class ReaderFloatingNativeIntegrationTests: XCTestCase {
         let title = "a-long-document-title-that-does-not-fit-the-floating-tab.epub"
         let state = ReaderState(recordsHistory: false)
         state.document = ReadingDocument(url: URL(fileURLWithPath: "/\(title)"), content: .text("book"))
+        state.toolbarDisplayMode = .shown
         let window = NSWindow(contentRect: CGRect(x: 2200, y: 100, width: 180, height: 80),
             styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false; window.title = "Single floating document title test"
+        window.isReleasedWhenClosed = false; window.title = title
         window.alphaValue = 0; window.ignoresMouseEvents = true
         state.window = window
         let host = NSHostingView(rootView: ReaderDocumentTabs(state: state))
@@ -432,9 +431,10 @@ final class ReaderFloatingNativeIntegrationTests: XCTestCase {
             try await Task.sleep(nanoseconds: 10_000_000)
         }
         let elements = try accessibleElements(in: window)
-        let titleElement = try XCTUnwrap(elements.first { $0.help == title })
+        let titleElement = try XCTUnwrap(elements.first { $0.role == .radioButton && $0.label == title })
+        XCTAssertGreaterThan(titleElement.frame.width, 0)
         XCTAssertLessThan(titleElement.frame.width, (title as NSString).size(withAttributes: [
-            .font: NSFont.systemFont(ofSize: 12, weight: .medium)
+            .font: NSFont.systemFont(ofSize: 12)
         ]).width, "The complete title must remain discoverable when its visible text is truncated")
     }
 
@@ -702,7 +702,8 @@ final class ReaderFloatingNativeIntegrationTests: XCTestCase {
 
     func testTwoDocumentTabsFillTheStripAndNarrowStripScrollsInsteadOfShrinkingTargets() async throws {
         _ = NSApplication.shared
-        let windows = ["first-book.epub", "second-book.epub"].map { title in
+        let titles = ["first-book.epub", "second-book.epub"]
+        let windows = titles.map { title in
             let window = NSWindow(contentRect: CGRect(x: 2200, y: 100, width: 600, height: 100),
                 styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: false)
             window.isReleasedWhenClosed = false; window.title = title
@@ -713,6 +714,7 @@ final class ReaderFloatingNativeIntegrationTests: XCTestCase {
         windows[0].tabGroup?.selectedWindow = windows[1]
         let state = ReaderState(recordsHistory: false)
         state.document = ReadingDocument(url: URL(fileURLWithPath: "/second-book.epub"), content: .text("book"))
+        state.toolbarDisplayMode = .shown
         state.window = windows[1]
         let host = NSHostingView(rootView: ReaderDocumentTabs(state: state))
         windows[1].contentView = host; windows[1].orderBack(nil)
@@ -732,19 +734,16 @@ final class ReaderFloatingNativeIntegrationTests: XCTestCase {
                 try await Task.sleep(nanoseconds: 10_000_000)
             }
             let scroll = try XCTUnwrap(views(host).compactMap { $0 as? NSScrollView }.first)
-            let buttons = try accessibleElements(in: windows[1]).filter {
-                $0.role == .button && (["first-book.epub", "second-book.epub"].contains($0.label ?? "") || $0.label?.hasPrefix(L("Close Tab") + ": ") == true)
-            }
-            XCTAssertEqual(buttons.count, 4, "Both documents keep independent selection and close targets")
-            let closeButtons = buttons.filter { $0.accessibilityLabel()?.hasPrefix(L("Close Tab") + ": ") == true }
-            XCTAssertEqual(closeButtons.count, 2)
-            XCTAssertTrue(closeButtons.allSatisfy {
-                $0.accessibilityFrame().width >= 28 && $0.accessibilityFrame().height >= 28
-            }, "Close targets should fill the tab height and remain easy to hit")
-            for title in ["first-book.epub", "second-book.epub"] {
-                let selection = try XCTUnwrap(buttons.first { $0.accessibilityLabel() == title })
-                XCTAssertGreaterThanOrEqual(selection.accessibilityFrame().height, 28,
+            let elements = try accessibleElements(in: windows[1])
+            let closeButtons = try titles.map { title in
+                let closeLabel = L("Close Tab") + ": " + title
+                let selection = try XCTUnwrap(elements.first { $0.role == .radioButton && $0.label == title })
+                let close = try XCTUnwrap(elements.first { $0.role == .button && $0.label == closeLabel })
+                XCTAssertGreaterThanOrEqual(selection.frame.height, 28,
                     "The document name retains the whole tab height as its click target")
+                XCTAssertTrue(close.frame.width >= 28 && close.frame.height >= 28,
+                    "Close targets should fill the tab height and remain easy to hit")
+                return close
             }
             if width >= 360 {
                 let frame = scroll.convert(scroll.bounds, to: host)

@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parent.parent
 STRING = r'"(?:\\.|[^"\\])*"'
 ENTRY = re.compile(rf'^\s*({STRING})\s*=\s*({STRING});\s*$', re.MULTILINE)
 # Product/format names are intentionally identical across interface languages.
-INVARIANT = {'Sumra', 'PDF', 'Dracula', 'Gruvbox'}
+INVARIANT = {'Vira Reader', 'PDF', 'Dracula', 'Gruvbox'}
 PRINTF = re.compile(r'%(?:\d+\$)?[-+ #0]*(?:\d+|\*)?(?:\.(?:\d+|\*))?(?:hh|ll|[hljztL])?[@diuoxXfFeEgGaAcCsSp]')
 TEMPLATE = re.compile(r'\{[A-Za-z][A-Za-z0-9]*\}')
 
@@ -60,6 +60,9 @@ def source_inventory():
     for path in (ROOT / 'Sources/Sumra').glob('*.swift'):
         for match in re.finditer(r'\[([^\[\]]+)\]\.map\(L\)', path.read_text()):
             dynamic.update(strings(match[1]))
+    diagnostics = (ROOT / 'Sources/Sumra/ReaderWindowDiagnostics.swift').read_text()
+    for match in re.finditer(rf'\bSelf\.alert\(\s*{STRING}\s*,\s*{STRING}\s*\)', diagnostics):
+        dynamic.update(strings(match[0]))
     return literal, dynamic
 
 
@@ -103,7 +106,7 @@ def audit():
                 'inventoryPresent': len(inventory & entries.keys()),
                 'missing': sorted(inventory - entries.keys()),
             })
-    return {'scope': 'literal L calls plus explicit dynamic command, fit, theme, icon and choice-list owners; runtime text not inventoried',
+    return {'scope': 'literal L calls plus explicit dynamic command, fit, theme, icon, choice-list and diagnostic alert owners; runtime text not inventoried',
             'literalKeys': sorted(literal), 'dynamicKeys': sorted(dynamic),
             'sourceKeys': sorted(source_keys), 'invariantKeys': sorted(source_keys & INVARIANT),
             'inventoryKeys': sorted(inventory), 'catalogs': catalogs, 'errors': errors}

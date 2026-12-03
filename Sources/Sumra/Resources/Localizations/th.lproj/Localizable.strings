@@ -811,3 +811,36 @@
 
 "Show Tab Bar" = "แสดงแถบแท็บ";
 "Hide Tab Bar" = "ซ่อนแถบแท็บ";
+
+/* Reader feedback */
+"Annotation copied" = "คัดลอกคำอธิบายประกอบแล้ว";
+"Browser printing was cancelled or did not complete." = "การพิมพ์จากเบราว์เซอร์ถูกยกเลิกหรือไม่เสร็จสมบูรณ์";
+"Hide Idle Cursor in Full Screen" = "ซ่อนตัวชี้เมื่อไม่ได้ใช้งานในโหมดเต็มหน้าจอ";
+"No numbered chapter headings found" = "ไม่พบหัวข้อบทที่มีหมายเลข";
+"No text in the selection" = "ไม่มีข้อความในส่วนที่เลือก";
+"No unsaved changes" = "ไม่มีการเปลี่ยนแปลงที่ยังไม่ได้บันทึก";
+"Page or label not found" = "ไม่พบหน้าหรือป้ายกำกับหน้า";
+"Place the text cursor before reading aloud" = "วางเคอร์เซอร์ข้อความตรงจุดที่จะเริ่มอ่านออกเสียง";
+"Select text to find" = "เลือกข้อความที่ต้องการค้นหา";
+
+/* Window diagnostics */
+"Diagnostics" = "การวินิจฉัย";
+"Window Diagnostics" = "การวินิจฉัยหน้าต่าง";
+"Record Window Diagnostics" = "บันทึกข้อมูลการวินิจฉัยหน้าต่าง";
+"Off by default. When enabled, recording stays on after restarting Vira Reader." = "ปิดอยู่ตามค่าเริ่มต้น เมื่อเปิดแล้ว การบันทึกจะยังคงทำงานหลังจากเปิด Vira Reader ใหม่";
+"Privacy and Retention" = "ความเป็นส่วนตัวและการเก็บรักษาข้อมูล";
+"Records only Vira Reader window, tab and full-screen events. Does not record file names, paths, document contents or keystrokes. Nothing is uploaded automatically." = "บันทึกเฉพาะเหตุการณ์เกี่ยวกับหน้าต่าง แท็บ และโหมดเต็มหน้าจอของ Vira Reader ไม่บันทึกชื่อไฟล์ เส้นทาง เนื้อหาเอกสาร หรือการกดแป้นพิมพ์ ไม่มีการอัปโหลดข้อมูลโดยอัตโนมัติ";
+"Each recording is kept separately until you delete it from the diagnostics folder. Export a ZIP archive to attach to a GitHub issue." = "บันทึกแต่ละรายการจะถูกเก็บแยกกันจนกว่าคุณจะลบออกจากโฟลเดอร์การวินิจฉัย ส่งออกไฟล์ ZIP เพื่อแนบกับรายงานปัญหาบน GitHub";
+"Mark Current Window State" = "ทำเครื่องหมายสถานะปัจจุบันของหน้าต่าง";
+"Export Window Diagnostics…" = "ส่งออกข้อมูลการวินิจฉัยหน้าต่าง…";
+"Show Diagnostics Folder" = "แสดงโฟลเดอร์การวินิจฉัย";
+"%1$ld recording files · %2$@" = "ไฟล์บันทึก %1$ld ไฟล์ · %2$@";
+"Window diagnostics could not be recorded. Earlier logs have been kept." = "ไม่สามารถบันทึกข้อมูลการวินิจฉัยหน้าต่างได้ บันทึกก่อนหน้านี้ยังคงอยู่";
+"Export Window Diagnostics" = "ส่งออกข้อมูลการวินิจฉัยหน้าต่าง";
+"Export Failed" = "ส่งออกไม่สำเร็จ";
+"Window diagnostics could not be exported. Earlier logs have been kept." = "ไม่สามารถส่งออกข้อมูลการวินิจฉัยหน้าต่างได้ บันทึกก่อนหน้านี้ยังคงอยู่";
+"Unable to Open Diagnostics Folder" = "เปิดโฟลเดอร์การวินิจฉัยไม่ได้";
+"The diagnostics folder could not be opened." = "ไม่สามารถเปิดโฟลเดอร์การวินิจฉัยได้";
+"No Window Diagnostics" = "ไม่มีบันทึกการวินิจฉัยหน้าต่าง";
+"Enable window diagnostics, reproduce the problem, then export the report." = "เปิดการวินิจฉัยหน้าต่าง ทำให้ปัญหาเกิดขึ้นอีกครั้ง แล้วส่งออกรายงาน";
+"Window diagnostics could not be read. Earlier logs have been kept." = "ไม่สามารถอ่านข้อมูลการวินิจฉัยหน้าต่างได้ บันทึกก่อนหน้านี้ยังคงอยู่";

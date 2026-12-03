@@ -8,11 +8,11 @@ import XCTest
 /// These fixtures do not enter a fullscreen Space or prove transition-frame
 /// rendering, system snapshots, or the original reporter's T2 video resolved.
 @MainActor final class ReaderFirstCompanionOwnershipTests: XCTestCase {
-    func testFloatingChromeCollapsesNativeAccessoryAndRestoresItsExistingHiddenChoice() throws {
+    func testSharedCaptionsKeepNativeAccessoryCollapsedUntilChromeOwnerDetaches() throws {
         _ = NSApplication.shared
         for initiallyHidden in [false, true] {
             let state = ReaderState(recordsHistory: false)
-            state.document = ReadingDocument(url: URL(fileURLWithPath: "/floating-accessory-layout.txt"), content: .text("Book"))
+            state.document = ReadingDocument(url: URL(fileURLWithPath: "/native-accessory-layout.txt"), content: .text("Book"))
             state.immersiveControls = false; state.toolbarDisplayMode = .shown
             let window = NSWindow(contentRect: .init(x: 2200, y: 100, width: 700, height: 500),
                 styleMask: [.titled, .closable, .resizable, .fullSizeContentView], backing: .buffered, defer: false)
@@ -28,58 +28,53 @@ import XCTest
             let accessoryView = NSView(frame: .init(x: 0, y: 0, width: 700, height: 28))
             accessory.view = accessoryView
             window.addTitlebarAccessoryViewController(accessory)
+            let nativeFullscreenMinimum: CGFloat = 12
+            accessory.fullScreenMinHeight = nativeFullscreenMinimum
             accessory.isHidden = initiallyHidden
+            let nativeOpacity: CGFloat = 0.65
+            accessoryView.alphaValue = nativeOpacity
+            frameView.layoutSubtreeIfNeeded()
+            let nativeLayout = window.contentLayoutRect
+            let windowFrame = window.frame, readerFrame = reader.frame
+            let accessoryPoint = frameView.convert(NSPoint(x: accessoryView.bounds.midX, y: accessoryView.bounds.midY),
+                from: accessoryView)
+            if !initiallyHidden {
+                XCTAssertLessThan(nativeLayout.maxY, withoutAccessory.maxY,
+                    "The visible native accessory must reserve height before the reader takes ownership")
+            }
+
             let observer = ReaderToolbarWindow.Host()
             observer.state = state; observer.reducedMotion = true
             reader.addSubview(observer)
             defer {
                 observer.detach(); window.contentView = nil; window.close(); state.windowClosed()
             }
-            frameView.layoutSubtreeIfNeeded()
-            let nativeLayout = window.contentLayoutRect
-            let windowFrame = window.frame, readerFrame = reader.frame
-            if !initiallyHidden {
-                XCTAssertLessThan(nativeLayout.maxY, withoutAccessory.maxY,
-                    "The real native accessory must reserve height before floating chrome replaces it")
+
+            for (floating, autoHide) in [(false, false), (true, false), (false, false), (false, true), (true, true)] {
+                state.immersiveControls = floating
+                state.toolbarDisplayMode = autoHide ? .auto : .shown
+                observer.pointerMoved(to: .init(x: 350, y: 100))
+                observer.updateChrome(revealingNativeControls: false)
+                frameView.layoutSubtreeIfNeeded()
+                XCTAssertTrue(accessory.isHidden)
+                XCTAssertEqual(accessory.fullScreenMinHeight, 0)
+                XCTAssertEqual(window.contentLayoutRect.maxY, withoutAccessory.maxY, accuracy: 0.001,
+                    "Shared captions release the native accessory's reserved height in both presentations")
+                XCTAssertTrue(window.titlebarAccessoryViewControllers.contains { $0 === accessory })
+                XCTAssertTrue(accessory.view === accessoryView)
+                XCTAssertTrue(accessoryView.window === window,
+                    "A collapsed accessory stays mounted and remains an available companion-discovery anchor")
+                let hit = frameView.hitTest(accessoryPoint)
+                XCTAssertFalse(hit === accessoryView || hit?.isDescendant(of: accessoryView) == true)
+                XCTAssertEqual(window.frame, windowFrame)
+                XCTAssertEqual(reader.frame, readerFrame, "Changing native chrome must not resize the reading surface")
             }
 
-            state.immersiveControls = true
-            observer.updateChrome(revealingNativeControls: false)
-            frameView.layoutSubtreeIfNeeded()
-            XCTAssertTrue(accessory.isHidden)
-            XCTAssertEqual(window.contentLayoutRect.maxY, withoutAccessory.maxY, accuracy: 0.001,
-                "Floating chrome collapses the native accessory's reserved height to zero")
-            XCTAssertTrue(window.titlebarAccessoryViewControllers.contains { $0 === accessory })
-            XCTAssertTrue(accessory.view === accessoryView)
-            XCTAssertTrue(accessoryView.window === window,
-                "A collapsed accessory stays mounted and remains an available companion-discovery anchor")
-            XCTAssertEqual(window.frame, windowFrame)
-            XCTAssertEqual(reader.frame, readerFrame, "Changing native chrome must not resize the reading surface")
-
-            state.immersiveControls = false
-            observer.updateChrome(revealingNativeControls: false)
-            frameView.layoutSubtreeIfNeeded()
-            XCTAssertEqual(accessory.isHidden, initiallyHidden,
-                "Returning to native chrome restores the user's existing accessory choice")
-            XCTAssertEqual(window.contentLayoutRect, nativeLayout)
-            XCTAssertEqual(window.frame, windowFrame)
-            XCTAssertEqual(reader.frame, readerFrame)
-
-            // Normal Auto keeps the native layout installed while its views
-            // fade; collapsing custom chrome must not change that contract.
-            state.toolbarDisplayMode = .auto
-            observer.pointerMoved(to: .init(x: 350, y: 100))
-            observer.updateChrome(revealingNativeControls: false)
-            frameView.layoutSubtreeIfNeeded()
-            XCTAssertEqual(accessory.isHidden, initiallyHidden)
-            XCTAssertEqual(window.contentLayoutRect, nativeLayout)
-
-            state.immersiveControls = true
-            observer.updateChrome(revealingNativeControls: false)
-            XCTAssertTrue(accessory.isHidden)
             observer.detach()
             frameView.layoutSubtreeIfNeeded()
             XCTAssertEqual(accessory.isHidden, initiallyHidden, "Releasing the chrome owner restores the original choice")
+            XCTAssertEqual(accessory.fullScreenMinHeight, nativeFullscreenMinimum)
+            XCTAssertEqual(accessoryView.alphaValue, nativeOpacity, accuracy: 0.001)
             XCTAssertTrue(accessoryView.window === window)
             XCTAssertEqual(window.contentLayoutRect, nativeLayout)
             XCTAssertEqual(window.frame, windowFrame)

@@ -809,3 +809,36 @@
 
 "Show Tab Bar" = "Tampilkan Bar Tab";
 "Hide Tab Bar" = "Sembunyikan Bar Tab";
+
+/* Reader feedback */
+"Annotation copied" = "Anotasi disalin";
+"Browser printing was cancelled or did not complete." = "Pencetakan dari browser dibatalkan atau tidak selesai.";
+"Hide Idle Cursor in Full Screen" = "Sembunyikan penunjuk yang tidak bergerak dalam layar penuh";
+"No numbered chapter headings found" = "Tidak ditemukan judul bab bernomor";
+"No text in the selection" = "Tidak ada teks dalam pilihan";
+"No unsaved changes" = "Tidak ada perubahan yang belum disimpan";
+"Page or label not found" = "Halaman atau label halaman tidak ditemukan";
+"Place the text cursor before reading aloud" = "Tempatkan kursor teks di posisi awal pembacaan";
+"Select text to find" = "Pilih teks yang ingin dicari";
+
+/* Window diagnostics */
+"Diagnostics" = "Diagnostik";
+"Window Diagnostics" = "Diagnostik Jendela";
+"Record Window Diagnostics" = "Rekam Diagnostik Jendela";
+"Off by default. When enabled, recording stays on after restarting Vira Reader." = "Nonaktif secara default. Jika diaktifkan, perekaman tetap aktif setelah Vira Reader dimulai ulang.";
+"Privacy and Retention" = "Privasi dan Penyimpanan Data";
+"Records only Vira Reader window, tab and full-screen events. Does not record file names, paths, document contents or keystrokes. Nothing is uploaded automatically." = "Hanya peristiwa terkait jendela, tab, dan layar penuh Vira Reader yang direkam. Nama file, jalur, isi dokumen, dan penekanan tombol tidak direkam. Tidak ada data yang diunggah secara otomatis.";
+"Each recording is kept separately until you delete it from the diagnostics folder. Export a ZIP archive to attach to a GitHub issue." = "Setiap rekaman disimpan secara terpisah hingga Anda menghapusnya dari folder diagnostik. Ekspor arsip ZIP untuk dilampirkan pada laporan masalah di GitHub.";
+"Mark Current Window State" = "Tandai Keadaan Jendela Saat Ini";
+"Export Window Diagnostics…" = "Ekspor Diagnostik Jendela…";
+"Show Diagnostics Folder" = "Tampilkan Folder Diagnostik";
+"%1$ld recording files · %2$@" = "File rekaman: %1$ld · %2$@";
+"Window diagnostics could not be recorded. Earlier logs have been kept." = "Diagnostik jendela tidak dapat direkam. Log sebelumnya tetap tersimpan.";
+"Export Window Diagnostics" = "Ekspor Diagnostik Jendela";
+"Export Failed" = "Ekspor gagal";
+"Window diagnostics could not be exported. Earlier logs have been kept." = "Diagnostik jendela tidak dapat diekspor. Log sebelumnya tetap tersimpan.";
+"Unable to Open Diagnostics Folder" = "Folder diagnostik tidak dapat dibuka";
+"The diagnostics folder could not be opened." = "Folder diagnostik gagal dibuka.";
+"No Window Diagnostics" = "Tidak ada rekaman diagnostik jendela";
+"Enable window diagnostics, reproduce the problem, then export the report." = "Aktifkan diagnostik jendela, munculkan kembali masalahnya, lalu ekspor laporan.";
+"Window diagnostics could not be read. Earlier logs have been kept." = "Diagnostik jendela tidak dapat dibaca. Log sebelumnya tetap tersimpan.";

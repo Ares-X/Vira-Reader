@@ -179,8 +179,10 @@ position preserves navigation history, and a one-page final chapter reaches
 Two-page progress follows visible spreads, including a separate cover and a
 one-page final spread, so the last visible spread reaches 100%. **Progress Bar**
 in the View menu and Settings supports Always Show, Auto Hide and Always Hide.
-The bottom 56 points reveal Auto Hide without requiring the pointer to reach
-the Dock. Dragging and keyboard adjustment keep the control visible.
+In the standard layout, Always Show and Auto Hide reserve a 26-point row below
+the document. Floating Reading Controls use a 56-point bottom hover area so
+the pointer can reveal the bar above the Dock. Dragging and keyboard adjustment
+keep the control visible.
 
 TXT bookmarks use their existing UTF-16 character anchors to order positions
 within a wrapped source line. Previous/Next Bookmark visits each position and

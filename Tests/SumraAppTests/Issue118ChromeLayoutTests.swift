@@ -297,9 +297,10 @@ final class Issue118ChromeLayoutTests: XCTestCase {
 
     func testNormalAutoProgressReservesReadingRoomInBothHiddenToolbarModes() async throws {
         _ = NSApplication.shared
-        let defaults = UserDefaults.standard, saved = defaults.object(forKey: "progressDisplayMode")
-        defaults.set("auto", forKey: "progressDisplayMode")
-        defer { defaults.set(saved, forKey: "progressDisplayMode") }
+        let suite = "Issue118ChromeLayoutTests.\(UUID())"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defaults.set(ReaderToolbarDisplayMode.hidden.rawValue, forKey: "progressDisplayMode")
+        defer { defaults.removePersistentDomain(forName: suite) }
         let directory = try TemporaryDirectory()
         let bitmap = try XCTUnwrap(CGContext(data: nil, width: 200, height: 400, bitsPerComponent: 8,
             bytesPerRow: 800, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
@@ -311,25 +312,49 @@ final class Issue118ChromeLayoutTests: XCTestCase {
         state.document = ReadingDocument(url: directory.url, content: .pages(pages)); state.count = 1
         state.immersiveControls = false; state.showContents = false; state.showAI = false; state.showFind = false
         state.scrollbarMode = "shown"; state.flow = "continuous"; state.fit = "actual"; state.zoom = 1
+        let margins = try XCTUnwrap(PageMargins(cssValues: [0, 0, 30, 0]))
+        state.pageMargins = margins; state.marginPresetSelection = "custom"
         let window = NSWindow(contentRect: CGRect(x: 2200, y: 100, width: 900, height: 700),
             styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false; window.alphaValue = 0; window.ignoresMouseEvents = true
-        let host = NSHostingView(rootView: ReaderView(state: state))
+        let host = NSHostingView(rootView: ReaderView(state: state).defaultAppStorage(defaults))
         window.contentView = host; state.window = window; window.orderBack(nil)
         defer { state.windowClosed(); window.contentView = nil; window.orderOut(nil); window.close(); withExtendedLifetime(directory) {} }
-        for mode in [ReaderToolbarDisplayMode.auto, .hidden] {
-            state.toolbarDisplayMode = mode
+
+        func slider(in view: NSView) -> ReaderProgressSliderControl? {
+            (view as? ReaderProgressSliderControl) ?? view.subviews.lazy.compactMap { slider(in: $0) }.first
+        }
+        func settle(progress: ReaderToolbarDisplayMode) async throws -> NSScrollView {
+            defaults.set(progress.rawValue, forKey: "progressDisplayMode")
             for _ in 0..<50 {
                 host.layoutSubtreeIfNeeded()
-                if state.readerScrollView != nil { break }
+                if state.readerScrollView != nil, (slider(in: host) != nil) == (progress != .hidden) { break }
                 try await Task.sleep(nanoseconds: 10_000_000)
             }
             for _ in 0..<3 { host.layoutSubtreeIfNeeded(); await Task.yield() }
-            let scroll = try XCTUnwrap(state.readerScrollView)
-            let frame = host.convert(scroll.bounds, from: scroll)
-            let bottom = host.isFlipped ? host.bounds.maxY - frame.maxY : frame.minY - host.bounds.minY
-            XCTAssertEqual(bottom, ReaderProgressFooter.height, accuracy: 1,
+            return try XCTUnwrap(state.readerScrollView)
+        }
+        func bottomGap(of view: NSView) -> CGFloat {
+            let frame = host.convert(view.bounds, from: view)
+            return host.isFlipped ? host.bounds.maxY - frame.maxY : frame.minY - host.bounds.minY
+        }
+        for mode in [ReaderToolbarDisplayMode.auto, .hidden] {
+            state.toolbarDisplayMode = mode
+            let hiddenScroll = try await settle(progress: .hidden)
+            XCTAssertNil(slider(in: host))
+            XCTAssertEqual(bottomGap(of: hiddenScroll), CGFloat(margins.bottom), accuracy: 1,
+                "The raster reader keeps its page margin with progress hidden")
+            let hiddenClipGap = bottomGap(of: hiddenScroll.contentView)
+
+            let autoScroll = try await settle(progress: .auto)
+            let control = try XCTUnwrap(slider(in: host))
+            XCTAssertEqual(bottomGap(of: autoScroll), CGFloat(margins.bottom) + ReaderProgressFooter.height, accuracy: 1)
+            XCTAssertEqual(bottomGap(of: autoScroll.contentView) - hiddenClipGap, ReaderProgressFooter.height, accuracy: 1,
                 "The normal Auto Hide footer needs its own reading room in \(mode), even before hover")
+            XCTAssertEqual(host.convert(control.bounds, from: control).width, 320, accuracy: 1,
+                "The docked slider retains its track width in \(mode)")
+            XCTAssertEqual(bottomGap(of: control) + control.bounds.height / 2, ReaderProgressFooter.height / 2, accuracy: 1,
+                "The slider stays centered in the docked row below the page margin")
         }
     }
 }

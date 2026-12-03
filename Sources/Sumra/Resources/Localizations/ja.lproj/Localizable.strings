@@ -815,3 +815,36 @@
 
 "Show Tab Bar" = "タブバーを表示";
 "Hide Tab Bar" = "タブバーを非表示";
+
+/* Reader feedback */
+"Annotation copied" = "注釈をコピーしました";
+"Browser printing was cancelled or did not complete." = "ブラウザーの印刷はキャンセルされたか、完了しませんでした。";
+"Hide Idle Cursor in Full Screen" = "フルスクリーンで操作していない間はポインタを隠す";
+"No numbered chapter headings found" = "番号付きの章見出しが見つかりませんでした";
+"No text in the selection" = "選択範囲にテキストがありません";
+"No unsaved changes" = "未保存の変更はありません";
+"Page or label not found" = "ページまたはページラベルが見つかりません";
+"Place the text cursor before reading aloud" = "読み上げを開始する位置にテキストカーソルを置いてください";
+"Select text to find" = "検索するテキストを選択してください";
+
+/* Window diagnostics */
+"Diagnostics" = "診断";
+"Window Diagnostics" = "ウインドウ診断";
+"Record Window Diagnostics" = "ウインドウ診断を記録";
+"Off by default. When enabled, recording stays on after restarting Vira Reader." = "デフォルトではオフです。オンにすると、Vira Readerを再起動しても記録は有効なままになります。";
+"Privacy and Retention" = "プライバシーと保存";
+"Records only Vira Reader window, tab and full-screen events. Does not record file names, paths, document contents or keystrokes. Nothing is uploaded automatically." = "Vira Readerのウインドウ、タブ、フルスクリーンに関するイベントのみを記録します。ファイル名、パス、書類の内容、キー入力は記録しません。自動的にアップロードされることはありません。";
+"Each recording is kept separately until you delete it from the diagnostics folder. Export a ZIP archive to attach to a GitHub issue." = "各記録は、診断フォルダから削除するまで個別に保存されます。GitHubのIssueに添付するには、ZIPアーカイブに書き出してください。";
+"Mark Current Window State" = "現在のウインドウの状態にマークを付ける";
+"Export Window Diagnostics…" = "ウインドウ診断を書き出す…";
+"Show Diagnostics Folder" = "診断フォルダを表示";
+"%1$ld recording files · %2$@" = "記録ファイル%1$ld件 · %2$@";
+"Window diagnostics could not be recorded. Earlier logs have been kept." = "ウインドウ診断を記録できませんでした。以前のログは保持されています。";
+"Export Window Diagnostics" = "ウインドウ診断を書き出す";
+"Export Failed" = "書き出しに失敗しました";
+"Window diagnostics could not be exported. Earlier logs have been kept." = "ウインドウ診断を書き出せませんでした。以前のログは保持されています。";
+"Unable to Open Diagnostics Folder" = "診断フォルダを開けません";
+"The diagnostics folder could not be opened." = "診断フォルダを開けませんでした。";
+"No Window Diagnostics" = "ウインドウ診断の記録がありません";
+"Enable window diagnostics, reproduce the problem, then export the report." = "ウインドウ診断を有効にし、問題を再現してから、レポートを書き出してください。";
+"Window diagnostics could not be read. Earlier logs have been kept." = "ウインドウ診断を読み込めませんでした。以前のログは保持されています。";

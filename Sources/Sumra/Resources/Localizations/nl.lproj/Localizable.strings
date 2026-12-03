@@ -809,3 +809,36 @@
 
 "Show Tab Bar" = "Toon tabbladbalk";
 "Hide Tab Bar" = "Verberg tabbladbalk";
+
+/* Reader feedback */
+"Annotation copied" = "Annotatie gekopieerd";
+"Browser printing was cancelled or did not complete." = "Het afdrukken vanuit de browser is geannuleerd of niet voltooid.";
+"Hide Idle Cursor in Full Screen" = "Verberg de inactieve aanwijzer in schermvullende weergave";
+"No numbered chapter headings found" = "Geen genummerde hoofdstukkoppen gevonden";
+"No text in the selection" = "De selectie bevat geen tekst";
+"No unsaved changes" = "Geen niet-opgeslagen wijzigingen";
+"Page or label not found" = "Pagina of paginalabel niet gevonden";
+"Place the text cursor before reading aloud" = "Plaats de tekstcursor waar het voorlezen moet beginnen";
+"Select text to find" = "Selecteer de tekst die je wilt zoeken";
+
+/* Window diagnostics */
+"Diagnostics" = "Diagnose";
+"Window Diagnostics" = "Vensterdiagnose";
+"Record Window Diagnostics" = "Vensterdiagnose vastleggen";
+"Off by default. When enabled, recording stays on after restarting Vira Reader." = "Standaard uitgeschakeld. Als je deze optie inschakelt, blijft de registratie actief nadat je Vira Reader opnieuw hebt gestart.";
+"Privacy and Retention" = "Privacy en bewaartermijn";
+"Records only Vira Reader window, tab and full-screen events. Does not record file names, paths, document contents or keystrokes. Nothing is uploaded automatically." = "Registreert alleen gebeurtenissen voor vensters, tabbladen en schermvullende weergave in Vira Reader. Bestandsnamen, paden, documentinhoud en toetsaanslagen worden niet geregistreerd. Er wordt niets automatisch geüpload.";
+"Each recording is kept separately until you delete it from the diagnostics folder. Export a ZIP archive to attach to a GitHub issue." = "Elke opname wordt apart bewaard totdat je deze uit de diagnosemap verwijdert. Exporteer een ZIP-archief om het als bijlage aan een GitHub-issue toe te voegen.";
+"Mark Current Window State" = "Markeer de huidige vensterstatus";
+"Export Window Diagnostics…" = "Exporteer vensterdiagnose…";
+"Show Diagnostics Folder" = "Toon diagnosemap";
+"%1$ld recording files · %2$@" = "Opnamebestanden: %1$ld · %2$@";
+"Window diagnostics could not be recorded. Earlier logs have been kept." = "De vensterdiagnose kon niet worden vastgelegd. Eerdere logbestanden zijn bewaard.";
+"Export Window Diagnostics" = "Exporteer vensterdiagnose";
+"Export Failed" = "Exporteren mislukt";
+"Window diagnostics could not be exported. Earlier logs have been kept." = "De vensterdiagnose kon niet worden geëxporteerd. Eerdere logbestanden zijn bewaard.";
+"Unable to Open Diagnostics Folder" = "De diagnosemap kan niet worden geopend";
+"The diagnostics folder could not be opened." = "De diagnosemap kon niet worden geopend.";
+"No Window Diagnostics" = "Geen vensterdiagnose";
+"Enable window diagnostics, reproduce the problem, then export the report." = "Schakel vensterdiagnose in, reproduceer het probleem en exporteer vervolgens het rapport.";
+"Window diagnostics could not be read. Earlier logs have been kept." = "De vensterdiagnose kon niet worden gelezen. Eerdere logbestanden zijn bewaard.";

@@ -804,3 +804,36 @@
 
 "Show Tab Bar" = "نمایش نوار زبانه‌ها";
 "Hide Tab Bar" = "پنهان کردن نوار زبانه‌ها";
+
+/* Reader feedback */
+"Annotation copied" = "حاشیه‌نویسی کپی شد";
+"Browser printing was cancelled or did not complete." = "چاپ از مرورگر لغو شد یا کامل نشد.";
+"Hide Idle Cursor in Full Screen" = "پنهان کردن نشانگر بی‌حرکت در حالت تمام‌صفحه";
+"No numbered chapter headings found" = "هیچ عنوان فصل شماره‌داری پیدا نشد";
+"No text in the selection" = "در بخش انتخاب‌شده متنی وجود ندارد";
+"No unsaved changes" = "هیچ تغییر ذخیره‌نشده‌ای وجود ندارد";
+"Page or label not found" = "صفحه یا برچسب صفحه پیدا نشد";
+"Place the text cursor before reading aloud" = "مکان‌نمای متن را در محل شروع خواندن با صدای بلند قرار دهید";
+"Select text to find" = "متنی را که می‌خواهید جستجو کنید انتخاب کنید";
+
+/* Window diagnostics */
+"Diagnostics" = "عیب‌یابی";
+"Window Diagnostics" = "عیب‌یابی پنجره‌ها";
+"Record Window Diagnostics" = "ثبت رویدادهای عیب‌یابی پنجره‌ها";
+"Off by default. When enabled, recording stays on after restarting Vira Reader." = "به‌طور پیش‌فرض خاموش است. پس از روشن کردن، ثبت رویدادها با راه‌اندازی دوبارهٔ Vira Reader همچنان فعال می‌ماند.";
+"Privacy and Retention" = "حریم خصوصی و نگهداری داده‌ها";
+"Records only Vira Reader window, tab and full-screen events. Does not record file names, paths, document contents or keystrokes. Nothing is uploaded automatically." = "فقط رویدادهای مربوط به پنجره‌ها، زبانه‌ها و حالت تمام‌صفحهٔ Vira Reader ثبت می‌شوند. نام و مسیر پرونده‌ها، محتوای سندها و کلیدهای فشرده‌شده ثبت نمی‌شوند. هیچ داده‌ای به‌طور خودکار بارگذاری نمی‌شود.";
+"Each recording is kept separately until you delete it from the diagnostics folder. Export a ZIP archive to attach to a GitHub issue." = "هر گزارش ثبت‌شده جداگانه نگهداری می‌شود تا آن را از پوشهٔ عیب‌یابی حذف کنید. برای پیوست کردن به یک گزارش مشکل در GitHub، یک بایگانی ZIP برون‌بری کنید.";
+"Mark Current Window State" = "علامت‌گذاری وضعیت کنونی پنجره";
+"Export Window Diagnostics…" = "برون‌بری گزارش عیب‌یابی پنجره‌ها…";
+"Show Diagnostics Folder" = "نمایش پوشهٔ عیب‌یابی";
+"%1$ld recording files · %2$@" = "پرونده‌های ثبت‌شده: %1$ld · %2$@";
+"Window diagnostics could not be recorded. Earlier logs have been kept." = "ثبت رویدادهای عیب‌یابی پنجره‌ها ممکن نبود. گزارش‌های قبلی نگه داشته شده‌اند.";
+"Export Window Diagnostics" = "برون‌بری گزارش عیب‌یابی پنجره‌ها";
+"Export Failed" = "برون‌بری ناموفق بود";
+"Window diagnostics could not be exported. Earlier logs have been kept." = "برون‌بری گزارش عیب‌یابی پنجره‌ها ممکن نبود. گزارش‌های قبلی نگه داشته شده‌اند.";
+"Unable to Open Diagnostics Folder" = "پوشهٔ عیب‌یابی باز نمی‌شود";
+"The diagnostics folder could not be opened." = "باز کردن پوشهٔ عیب‌یابی ممکن نبود.";
+"No Window Diagnostics" = "هیچ گزارشی برای عیب‌یابی پنجره‌ها وجود ندارد";
+"Enable window diagnostics, reproduce the problem, then export the report." = "عیب‌یابی پنجره‌ها را فعال کنید، مشکل را دوباره ایجاد کنید و سپس گزارش را برون‌بری کنید.";
+"Window diagnostics could not be read. Earlier logs have been kept." = "خواندن گزارش عیب‌یابی پنجره‌ها ممکن نبود. گزارش‌های قبلی نگه داشته شده‌اند.";
