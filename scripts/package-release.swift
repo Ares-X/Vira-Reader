@@ -35,9 +35,11 @@ func attributes(_ url: URL) throws -> [FileAttributeKey: Any] { try fm.attribute
 func mode(_ url: URL) throws -> Int { (try attributes(url)[.posixPermissions] as! NSNumber).intValue }
 func json(_ url: URL) throws -> [String: Any] { try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as! [String: Any] }
 func equal(_ lhs: Any?, _ rhs: Any?) -> Bool { NSDictionary(dictionary: ["value": lhs ?? NSNull()]).isEqual(to: ["value": rhs ?? NSNull()]) }
-func writeJSON(_ value: [String: Any], to url: URL, exclusive: Bool = false) throws {
+@discardableResult
+func writeJSON(_ value: [String: Any], to url: URL, exclusive: Bool = false) throws -> Data {
     var data = try JSONSerialization.data(withJSONObject: value, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]); data.append(10)
     try data.write(to: url, options: exclusive ? [.withoutOverwriting] : [])
+    return data
 }
 func walk(_ directory: URL, _ visit: (URL, String, FileAttributeType) throws -> Void) throws {
     func descend(_ parent: URL, _ prefix: String) throws {
@@ -194,24 +196,31 @@ func appMetadata(_ app: URL) throws -> [String: Any] {
     let keys = ["CFBundleIdentifier", "CFBundleShortVersionString", "CFBundleVersion", "LSMinimumSystemVersion", "SUFeedURL", "SUPublicEDKey", "SUEnableAutomaticChecks"]
     return ["info_plist": Dictionary(uniqueKeysWithValues: keys.map { ($0, info[$0] ?? NSNull()) }), "architectures": try text(["lipo", "-archs", app.appendingPathComponent("Contents/MacOS/Sumra").path]).split(separator: " ").map(String.init), "signature": signing, "gatekeeper_public_acceptance": "not_exercised"]
 }
-func validateFrozenSource(_ sourcePath: URL, _ manifest: [String: Any]) throws -> [String: Any] {
-    let source = try json(sourcePath)
-    for key in ["origins", "files", "symlinks", "project_revision", "source_build_match"] { if !equal(source[key], manifest[key]) { try fail("Frozen source receipt does not match current allowlisted source: \(key)") } }
-    return source
-}
-func recordBuild(_ destination: URL, _ sourcePath: URL, _ manifest: [String: Any], _ app: URL) throws {
-    _ = try validateFrozenSource(sourcePath, manifest)
+func verifiedApp(_ app: URL) throws -> (inventory: [String: Any], metadata: [String: Any]) {
     _ = try run(["codesign", "--verify", "--deep", "--strict", app.path])
-    let sourceHash = try digest(sourcePath)
-    try writeJSON(["source_inputs_sha256": sourceHash, "final_source_inputs_sha256": sourceHash, "build_exit": 0, "project_revision": manifest["project_revision"]!, "recorded_at": ISO8601DateFormatter().string(from: Date()), "bundle": try appInventory(app), "metadata": try appMetadata(app)], to: destination, exclusive: true)
+    return (try appInventory(app), try appMetadata(app))
 }
-func validateFrozenReceipts(_ sourcePath: URL, _ buildPath: URL, _ manifest: [String: Any], _ bundle: [String: Any], _ metadata: [String: Any]) throws -> [String: Any] {
-    let source = try validateFrozenSource(sourcePath, manifest), build = try json(buildPath), sourceHash = try digest(sourcePath)
-    guard build["source_inputs_sha256"] as? String == sourceHash, build["final_source_inputs_sha256"] as? String == sourceHash else { try fail("Build receipt does not bind to the supplied frozen source receipt") }
-    guard (build["build_exit"] as? NSNumber)?.intValue == 0 else { try fail("Build receipt reports an unsuccessful build") }
-    guard equal(build["bundle"], bundle) else { try fail("Current app does not match frozen build receipt: bundle inventory") }
-    guard equal(build["metadata"], metadata) else { try fail("Current app metadata does not match frozen build receipt") }
-    return ["source_receipt_sha256": sourceHash, "build_receipt_sha256": try digest(buildPath), "source_origins": source["origins"]!, "source_files": source["files"]!, "source_symlinks": source["symlinks"]!, "app_bundle": build["bundle"]!, "app_metadata": build["metadata"]!, "source_build_match": "matches_frozen_build_receipt", "claim_limit": "Receipt correspondence only; not reproducibility, redistribution, or signing proof."]
+func frozenReceipts(_ sourcePath: URL, _ buildPath: URL, _ manifest: [String: Any], _ bundle: [String: Any], _ metadata: [String: Any], recordingBuild: Bool = false) throws -> [String: Any] {
+    let sourceData = try Data(contentsOf: sourcePath)
+    let source = try JSONSerialization.jsonObject(with: sourceData) as! [String: Any]
+    for key in ["origins", "files", "symlinks", "project_revision", "source_build_match"] { if !equal(source[key], manifest[key]) { try fail("Frozen source receipt does not match current allowlisted source: \(key)") } }
+    let sourceHash = digest(sourceData)
+    let buildData: Data
+    if recordingBuild {
+        buildData = try writeJSON([
+            "source_inputs_sha256": sourceHash, "final_source_inputs_sha256": sourceHash,
+            "build_exit": 0, "project_revision": manifest["project_revision"]!,
+            "recorded_at": ISO8601DateFormatter().string(from: Date()), "bundle": bundle, "metadata": metadata,
+        ], to: buildPath, exclusive: true)
+    } else {
+        buildData = try Data(contentsOf: buildPath)
+        let build = try JSONSerialization.jsonObject(with: buildData) as! [String: Any]
+        guard build["source_inputs_sha256"] as? String == sourceHash, build["final_source_inputs_sha256"] as? String == sourceHash else { try fail("Build receipt does not bind to the supplied frozen source receipt") }
+        guard (build["build_exit"] as? NSNumber)?.intValue == 0 else { try fail("Build receipt reports an unsuccessful build") }
+        guard equal(build["bundle"], bundle) else { try fail("Current app does not match frozen build receipt: bundle inventory") }
+        guard equal(build["metadata"], metadata) else { try fail("Current app metadata does not match frozen build receipt") }
+    }
+    return ["source_receipt_sha256": sourceHash, "build_receipt_sha256": digest(buildData), "source_origins": source["origins"]!, "source_files": source["files"]!, "source_symlinks": source["symlinks"]!, "app_bundle": bundle, "app_metadata": metadata, "source_build_match": "matches_frozen_build_receipt", "claim_limit": "Receipt correspondence only; not reproducibility, redistribution, or signing proof."]
 }
 struct SourceInput {
     let path: URL?
@@ -395,13 +404,13 @@ func packageMain() throws {
     let known: Set<String> = ["--inventory", "--app", "--app-archive", "--output", "--source-receipt", "--build-receipt", "--record-build"]
     var arguments = [String: URL](); let args = Array(CommandLine.arguments.dropFirst()); var index = 0
     while index < args.count {
-        if args[index] == "--help" || args[index] == "-h" { print("Usage: package-release.swift [--inventory FILE] [--app APP --output NEW_DIRECTORY] [--app-archive ZIP] [--source-receipt JSON --build-receipt JSON]\n       package-release.swift --record-build FILE --source-receipt JSON --app APP\nInventory and archive the release app and corresponding source; never sign or publish."); return }
+        if args[index] == "--help" || args[index] == "-h" { print("Usage: package-release.swift [--inventory FILE] [--app APP --output NEW_DIRECTORY] [--app-archive ZIP] [--source-receipt JSON --build-receipt JSON]\n       package-release.swift --record-build FILE --source-receipt JSON --app APP [--output NEW_DIRECTORY]\nInventory and archive the release app and corresponding source; never sign or publish."); return }
         guard known.contains(args[index]), index + 1 < args.count else { try fail("Unknown option or missing value: \(args[index])") }
         arguments[args[index]] = URL(fileURLWithPath: args[index + 1]); index += 2
     }
     let appArgument = arguments["--app"], output = arguments["--output"], sourceReceipt = arguments["--source-receipt"], buildReceipt = arguments["--build-receipt"], recordDestination = arguments["--record-build"]
     if recordDestination != nil {
-        guard appArgument != nil, sourceReceipt != nil, output == nil, buildReceipt == nil, arguments["--app-archive"] == nil, arguments["--inventory"] == nil else { try fail("--record-build requires --source-receipt and --app only") }
+        guard appArgument != nil, sourceReceipt != nil, buildReceipt == nil, arguments["--app-archive"] == nil, arguments["--inventory"] == nil else { try fail("--record-build requires --source-receipt and --app, with optional --output") }
     } else {
         guard (appArgument == nil) == (output == nil) else { try fail("--app and --output must be supplied together") }
         guard (sourceReceipt == nil) == (buildReceipt == nil) else { try fail("--source-receipt and --build-receipt must be supplied together") }
@@ -417,16 +426,14 @@ func packageMain() throws {
     guard let appArgument else { return }
     let app = appArgument.resolvingSymlinksInPath()
     guard app.pathExtension == "app", fm.fileExists(atPath: app.appendingPathComponent("Contents/MacOS/Sumra").path) else { try fail("Expected a packaged Vira Reader.app") }
-    if let recordDestination, let sourceReceipt {
-        try recordBuild(recordDestination, sourceReceipt, provenance, app)
-        print("Recorded verified build receipt in \(recordDestination.path).")
-        return
+    let (candidate, metadata) = try verifiedApp(app)
+    if let sourceReceipt, let buildPath = recordDestination ?? buildReceipt {
+        provenance["frozen_build_receipts"] = try frozenReceipts(sourceReceipt, buildPath, provenance, candidate, metadata, recordingBuild: recordDestination != nil)
+        provenance["source_build_match"] = "matches_frozen_build_receipt"
     }
+    if let recordDestination { print("Recorded verified build receipt in \(recordDestination.path).") }
     guard let output else { return }
-    _ = try run(["codesign", "--verify", "--deep", "--strict", app.path])
-    let candidate = try appInventory(app), metadata = try appMetadata(app)
     provenance.merge(candidate) { _, new in new }; provenance["app_metadata"] = metadata
-    if let sourceReceipt, let buildReceipt { provenance["frozen_build_receipts"] = try validateFrozenReceipts(sourceReceipt, buildReceipt, provenance, candidate, metadata); provenance["source_build_match"] = "matches_frozen_build_receipt" }
     let swiftVersion = try run(["swift", "--version"])
     provenance["build_host"] = ["macos": try text(["sw_vers"]), "swift_toolchain": String(decoding: swiftVersion.0 + swiftVersion.1, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)]
     try packageArtifacts(app, output, files, links, provenance, appArchive: arguments["--app-archive"], receipts: sourceReceipt != nil)
