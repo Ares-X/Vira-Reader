@@ -140,40 +140,83 @@ final class ReaderScrollbarClearanceTests: XCTestCase {
 
     func testReaderViewKeepsNativeTextScrollbarEndsOutsideFloatingAndAutoHiddenControls() async throws {
         _ = NSApplication.shared
-        let defaults = UserDefaults.standard, saved = defaults.object(forKey: "progressDisplayMode")
-        defer { defaults.set(saved, forKey: "progressDisplayMode") }
-        defaults.set("auto", forKey: "progressDisplayMode")
-        let state = ReaderState(recordsHistory: false)
-        state.document = ReadingDocument(url: URL(fileURLWithPath: "/scrollbar-clearance.txt"),
-            content: .text(String(repeating: "A native text reader passage.\n", count: 300)))
-        state.controlTopMargin = 0; state.controlBottomMargin = 0
-        state.pageMargins = PageMargins(cssValues: [0]); state.marginPresetSelection = "custom"
-        state.showContents = false; state.showAI = false
-        state.showFind = false; state.scrollbarMode = "shown"
-        let window = NSWindow(contentRect: CGRect(x: 0, y: 0, width: 900, height: 700),
-            styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false; window.alphaValue = 0; window.ignoresMouseEvents = true
-        let host = NSHostingView(rootView: ReaderView(state: state))
-        window.contentView = host; state.window = window; window.orderBack(nil)
-        defer { state.windowClosed(); window.contentView = nil; window.orderOut(nil); window.close() }
+        let suite = "ReaderScrollbarClearanceTests.\(UUID())"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        defaults.set(ReaderToolbarDisplayMode.auto.rawValue, forKey: "progressDisplayMode")
+
         for floating in [true, false] {
-            state.immersiveControls = floating
-            state.toolbarDisplayMode = .auto
-            for _ in 0..<30 { host.layoutSubtreeIfNeeded(); try await Task.sleep(nanoseconds: 10_000_000) }
+            let state = ReaderState(recordsHistory: false)
+            state.document = ReadingDocument(url: URL(fileURLWithPath: "/scrollbar-clearance.txt"),
+                content: .text(String(repeating: "A native text reader passage.\n", count: 300)))
+            state.immersiveControls = floating; state.toolbarDisplayMode = .auto
+            state.controlTopMargin = 0; state.controlBottomMargin = 0
+            state.pageMargins = PageMargins(cssValues: [0]); state.marginPresetSelection = "custom"
+            state.showContents = false; state.showAI = false
+            state.showFind = false; state.scrollbarMode = "shown"
+            let window = NSWindow(contentRect: CGRect(x: 2200, y: 100, width: 900, height: 700),
+                styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
+            window.isReleasedWhenClosed = false; window.alphaValue = 0; window.ignoresMouseEvents = true
+            window.toolbarStyle = .unifiedCompact
+            if !floating { window.toolbar = NSToolbar(identifier: "scrollbar-clearance") }
+            let closeButton = try XCTUnwrap(window.standardWindowButton(.closeButton))
+            let host = NSHostingView(rootView: ReaderView(state: state).defaultAppStorage(defaults))
+            state.window = window; window.contentView = host; window.orderBack(nil)
+            defer { state.windowClosed(); window.contentView = nil; window.orderOut(nil); window.close() }
+
+            func layout() {
+                host.superview?.layoutSubtreeIfNeeded()
+            }
+            func waitForLayout(_ ready: () -> Bool) async throws {
+                let deadline = Date().addingTimeInterval(5)
+                repeat {
+                    layout()
+                    if ready() { break }
+                    try await Task.sleep(nanoseconds: 10_000_000)
+                } while Date() < deadline
+                // The native chrome host publishes measured insets on the next main-queue turn.
+                await withCheckedContinuation { continuation in DispatchQueue.main.async { continuation.resume() } }
+                layout()
+                XCTAssertTrue(ready(), "Reader layout did not reach the expected state (floating: \(floating))")
+            }
+
+            try await waitForLayout {
+                state.count > 0 && state.readerToolbarHost != nil
+                    && state.readerScrollView?.verticalScroller?.frame.isEmpty == false
+            }
             let scroll = try XCTUnwrap(state.readerScrollView)
-            XCTAssertGreaterThan(scroll.scrollerInsets.top, 0)
-            let readerFrame = host.convert(scroll.bounds, from: scroll)
-            if floating { XCTAssertGreaterThan(scroll.scrollerInsets.bottom, 0) }
-            else {
-                let bottom = host.isFlipped ? host.bounds.maxY - readerFrame.maxY : readerFrame.minY - host.bounds.minY
-                XCTAssertEqual(bottom, ReaderProgressFooter.height, accuracy: 1,
+            let scroller = try XCTUnwrap(scroll.verticalScroller)
+            let toolbarHost = try XCTUnwrap(state.readerToolbarHost)
+            XCTAssertFalse(state.toolbarShown)
+            XCTAssertGreaterThan(scroll.scrollerInsets.top, 0, "Floating: \(floating)")
+            let viewport = scroll.convert(scroll.bounds, to: nil)
+            let track = scroller.convert(scroller.bounds, to: nil)
+            let reader = host.convert(host.bounds, to: nil)
+            if floating {
+                let controlTop = ReaderFloatingControls.topInset + ReaderFloatingControls.height
+                XCTAssertLessThanOrEqual(track.maxY, reader.maxY - controlTop)
+                XCTAssertGreaterThanOrEqual(track.minY, reader.minY + ReaderProgressFooter.layoutHeight(floating: true))
+            } else {
+                XCTAssertEqual(viewport.minY - reader.minY, ReaderProgressFooter.height, accuracy: 1,
                     "Normal Auto Hide progress keeps its own row below the reading area")
             }
-            let before = scroll.scrollerInsets
-            state.toolbarHoverVisible = true
-            for _ in 0..<10 { host.layoutSubtreeIfNeeded(); try await Task.sleep(nanoseconds: 10_000_000) }
-            XCTAssertTrue(NSEdgeInsetsEqual(scroll.scrollerInsets, before),
-                "Hovering controls must not move the scrollbar track during use")
+
+            for revealed in [true, false] {
+                toolbarHost.reducedMotion = true
+                toolbarHost.pointerMoved(to: NSPoint(x: window.frame.width / 2,
+                    y: revealed ? window.frame.height - 1 : 1))
+                try await waitForLayout {
+                    state.toolbarShown == revealed && state.toolbarHoverOpacity == (revealed ? 1 : 0)
+                        && (floating || closeButton.isHiddenOrHasHiddenAncestor == !revealed)
+                }
+                let context = "floating: \(floating), revealed: \(revealed), insets: \(scroll.scrollerInsets), native layout: \(window.contentLayoutRect)"
+                XCTAssertEqual(scroll.convert(scroll.bounds, to: nil), viewport, context)
+                XCTAssertEqual(scroller.convert(scroller.bounds, to: nil), track,
+                    "Hovering controls must leave the native track fixed. \(context)")
+                if !floating && revealed {
+                    XCTAssertLessThanOrEqual(track.maxY, window.contentLayoutRect.maxY, context)
+                }
+            }
         }
     }
 }

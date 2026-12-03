@@ -809,3 +809,36 @@
 
 "Show Tab Bar" = "Tableiste einblenden";
 "Hide Tab Bar" = "Tableiste ausblenden";
+
+/* Reader feedback */
+"Annotation copied" = "Anmerkung kopiert";
+"Browser printing was cancelled or did not complete." = "Der Druck im Browser wurde abgebrochen oder nicht abgeschlossen.";
+"Hide Idle Cursor in Full Screen" = "Inaktiven Zeiger im Vollbild ausblenden";
+"No numbered chapter headings found" = "Keine nummerierten Kapitelüberschriften gefunden";
+"No text in the selection" = "Die Auswahl enthält keinen Text";
+"No unsaved changes" = "Keine ungespeicherten Änderungen";
+"Page or label not found" = "Seite oder Seitenbezeichnung nicht gefunden";
+"Place the text cursor before reading aloud" = "Setze die Einfügemarke an die Stelle, ab der vorgelesen werden soll";
+"Select text to find" = "Wähle den zu suchenden Text aus";
+
+/* Window diagnostics */
+"Diagnostics" = "Diagnose";
+"Window Diagnostics" = "Fensterdiagnose";
+"Record Window Diagnostics" = "Fensterdiagnose aufzeichnen";
+"Off by default. When enabled, recording stays on after restarting Vira Reader." = "Standardmäßig deaktiviert. Nach der Aktivierung bleibt die Aufzeichnung auch nach einem Neustart von Vira Reader eingeschaltet.";
+"Privacy and Retention" = "Datenschutz und Aufbewahrung";
+"Records only Vira Reader window, tab and full-screen events. Does not record file names, paths, document contents or keystrokes. Nothing is uploaded automatically." = "Erfasst nur Ereignisse zu Fenstern, Tabs und dem Vollbildmodus von Vira Reader. Dateinamen, Pfade, Dokumentinhalte und Tastatureingaben werden nicht erfasst. Es wird nichts automatisch hochgeladen.";
+"Each recording is kept separately until you delete it from the diagnostics folder. Export a ZIP archive to attach to a GitHub issue." = "Jede Aufzeichnung wird separat aufbewahrt, bis du sie aus dem Diagnoseordner löschst. Exportiere ein ZIP-Archiv, um es an ein GitHub-Issue anzuhängen.";
+"Mark Current Window State" = "Aktuellen Fensterzustand markieren";
+"Export Window Diagnostics…" = "Fensterdiagnose exportieren…";
+"Show Diagnostics Folder" = "Diagnoseordner anzeigen";
+"%1$ld recording files · %2$@" = "Aufzeichnungsdateien: %1$ld · %2$@";
+"Window diagnostics could not be recorded. Earlier logs have been kept." = "Die Fensterdiagnose konnte nicht aufgezeichnet werden. Frühere Protokolle bleiben erhalten.";
+"Export Window Diagnostics" = "Fensterdiagnose exportieren";
+"Export Failed" = "Export fehlgeschlagen";
+"Window diagnostics could not be exported. Earlier logs have been kept." = "Die Fensterdiagnose konnte nicht exportiert werden. Frühere Protokolle bleiben erhalten.";
+"Unable to Open Diagnostics Folder" = "Diagnoseordner kann nicht geöffnet werden";
+"The diagnostics folder could not be opened." = "Der Diagnoseordner konnte nicht geöffnet werden.";
+"No Window Diagnostics" = "Keine Fensterdiagnose vorhanden";
+"Enable window diagnostics, reproduce the problem, then export the report." = "Aktiviere die Fensterdiagnose, reproduziere das Problem und exportiere anschließend den Bericht.";
+"Window diagnostics could not be read. Earlier logs have been kept." = "Die Fensterdiagnose konnte nicht gelesen werden. Frühere Protokolle bleiben erhalten.";

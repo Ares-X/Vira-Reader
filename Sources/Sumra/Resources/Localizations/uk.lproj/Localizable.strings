@@ -804,3 +804,36 @@
 
 "Show Tab Bar" = "Показати панель вкладок";
 "Hide Tab Bar" = "Сховати панель вкладок";
+
+/* Reader feedback */
+"Annotation copied" = "Анотацію скопійовано";
+"Browser printing was cancelled or did not complete." = "Друк із браузера скасовано або не завершено.";
+"Hide Idle Cursor in Full Screen" = "Приховувати нерухомий вказівник у повноекранному режимі";
+"No numbered chapter headings found" = "Нумерованих заголовків розділів не знайдено";
+"No text in the selection" = "У виділеній області немає тексту";
+"No unsaved changes" = "Немає незбережених змін";
+"Page or label not found" = "Сторінку або мітку сторінки не знайдено";
+"Place the text cursor before reading aloud" = "Установіть текстовий курсор там, звідки потрібно почати читання вголос";
+"Select text to find" = "Виділіть текст для пошуку";
+
+/* Window diagnostics */
+"Diagnostics" = "Діагностика";
+"Window Diagnostics" = "Діагностика вікон";
+"Record Window Diagnostics" = "Записувати діагностику вікон";
+"Off by default. When enabled, recording stays on after restarting Vira Reader." = "Типово вимкнено. Якщо ввімкнути цю функцію, запис залишатиметься активним після перезапуску Vira Reader.";
+"Privacy and Retention" = "Конфіденційність і зберігання";
+"Records only Vira Reader window, tab and full-screen events. Does not record file names, paths, document contents or keystrokes. Nothing is uploaded automatically." = "Записуються лише події, пов’язані з вікнами, вкладками й повноекранним режимом Vira Reader. Назви файлів, шляхи, вміст документів і натискання клавіш не записуються. Дані не надсилаються автоматично.";
+"Each recording is kept separately until you delete it from the diagnostics folder. Export a ZIP archive to attach to a GitHub issue." = "Кожен запис зберігається окремо, доки ви не видалите його з папки діагностики. Експортуйте ZIP-архів, щоб долучити його до звернення на GitHub.";
+"Mark Current Window State" = "Позначити поточний стан вікна";
+"Export Window Diagnostics…" = "Експортувати діагностику вікон…";
+"Show Diagnostics Folder" = "Показати папку діагностики";
+"%1$ld recording files · %2$@" = "Файли записів: %1$ld · %2$@";
+"Window diagnostics could not be recorded. Earlier logs have been kept." = "Не вдалося записати діагностику вікон. Попередні журнали збережено.";
+"Export Window Diagnostics" = "Експортувати діагностику вікон";
+"Export Failed" = "Не вдалося виконати експорт";
+"Window diagnostics could not be exported. Earlier logs have been kept." = "Не вдалося експортувати діагностику вікон. Попередні журнали збережено.";
+"Unable to Open Diagnostics Folder" = "Не вдається відкрити папку діагностики";
+"The diagnostics folder could not be opened." = "Не вдалося відкрити папку діагностики.";
+"No Window Diagnostics" = "Немає записів діагностики вікон";
+"Enable window diagnostics, reproduce the problem, then export the report." = "Увімкніть діагностику вікон, відтворіть проблему, а потім експортуйте звіт.";
+"Window diagnostics could not be read. Earlier logs have been kept." = "Не вдалося прочитати діагностику вікон. Попередні журнали збережено.";

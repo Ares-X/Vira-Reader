@@ -811,3 +811,36 @@
 
 "Show Tab Bar" = "टैब बार दिखाएँ";
 "Hide Tab Bar" = "टैब बार छिपाएँ";
+
+/* Reader feedback */
+"Annotation copied" = "टिप्पणी कॉपी की गई";
+"Browser printing was cancelled or did not complete." = "ब्राउज़र से प्रिंट करना रद्द कर दिया गया या पूरा नहीं हुआ।";
+"Hide Idle Cursor in Full Screen" = "पूर्ण स्क्रीन में निष्क्रिय पॉइंटर छिपाएँ";
+"No numbered chapter headings found" = "क्रमांक वाले अध्याय शीर्षक नहीं मिले";
+"No text in the selection" = "चयन में कोई पाठ नहीं है";
+"No unsaved changes" = "कोई बदलाव सहेजना बाकी नहीं है";
+"Page or label not found" = "पृष्ठ या पृष्ठ लेबल नहीं मिला";
+"Place the text cursor before reading aloud" = "जहाँ से ज़ोर से पढ़ना शुरू करना है, वहाँ टेक्स्ट कर्सर रखें";
+"Select text to find" = "खोजने के लिए पाठ चुनें";
+
+/* Window diagnostics */
+"Diagnostics" = "निदान";
+"Window Diagnostics" = "विंडो निदान";
+"Record Window Diagnostics" = "विंडो निदान रिकॉर्ड करें";
+"Off by default. When enabled, recording stays on after restarting Vira Reader." = "डिफ़ॉल्ट रूप से बंद है। चालू करने पर Vira Reader को फिर से शुरू करने के बाद भी रिकॉर्डिंग चालू रहती है।";
+"Privacy and Retention" = "गोपनीयता और रिकॉर्ड का रखरखाव";
+"Records only Vira Reader window, tab and full-screen events. Does not record file names, paths, document contents or keystrokes. Nothing is uploaded automatically." = "केवल Vira Reader की विंडो, टैब और पूर्ण स्क्रीन से जुड़ी घटनाएँ रिकॉर्ड होती हैं। फ़ाइल के नाम, पाथ, दस्तावेज़ की सामग्री या कुंजी दबाने की जानकारी रिकॉर्ड नहीं होती। कुछ भी अपने आप अपलोड नहीं होता।";
+"Each recording is kept separately until you delete it from the diagnostics folder. Export a ZIP archive to attach to a GitHub issue." = "हर रिकॉर्डिंग अलग रखी जाती है, जब तक आप उसे निदान फ़ोल्डर से मिटा नहीं देते। किसी GitHub इश्यू में संलग्न करने के लिए ZIP आर्काइव निर्यात करें।";
+"Mark Current Window State" = "विंडो की मौजूदा स्थिति चिह्नित करें";
+"Export Window Diagnostics…" = "विंडो निदान निर्यात करें…";
+"Show Diagnostics Folder" = "निदान फ़ोल्डर दिखाएँ";
+"%1$ld recording files · %2$@" = "रिकॉर्डिंग फ़ाइलें: %1$ld · %2$@";
+"Window diagnostics could not be recorded. Earlier logs have been kept." = "विंडो निदान रिकॉर्ड नहीं हो सका। पुराने लॉग सुरक्षित हैं।";
+"Export Window Diagnostics" = "विंडो निदान निर्यात करें";
+"Export Failed" = "निर्यात विफल रहा";
+"Window diagnostics could not be exported. Earlier logs have been kept." = "विंडो निदान निर्यात नहीं हो सका। पुराने लॉग सुरक्षित हैं।";
+"Unable to Open Diagnostics Folder" = "निदान फ़ोल्डर नहीं खुल रहा है";
+"The diagnostics folder could not be opened." = "निदान फ़ोल्डर खोला नहीं जा सका।";
+"No Window Diagnostics" = "विंडो निदान की कोई रिकॉर्डिंग नहीं है";
+"Enable window diagnostics, reproduce the problem, then export the report." = "विंडो निदान चालू करें, समस्या को दोहराएँ, फिर रिपोर्ट निर्यात करें।";
+"Window diagnostics could not be read. Earlier logs have been kept." = "विंडो निदान पढ़ा नहीं जा सका। पुराने लॉग सुरक्षित हैं।";

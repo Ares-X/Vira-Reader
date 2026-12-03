@@ -1085,3 +1085,12 @@
 "Enable window diagnostics, reproduce the problem, then export the report." = "请开启窗口诊断，复现问题后再导出报告。";
 
 "Window diagnostics could not be read. Earlier logs have been kept." = "无法读取窗口诊断记录，之前的日志已保留。";
+
+/* Reader feedback */
+"Browser printing was cancelled or did not complete." = "浏览器打印已取消或未完成。";
+"No numbered chapter headings found" = "未找到带编号的章节标题";
+"No text in the selection" = "选区中没有文字";
+"No unsaved changes" = "没有未保存的更改";
+"Page or label not found" = "未找到该页码或页面标签";
+"Place the text cursor before reading aloud" = "请先将文字光标放到要开始朗读的位置";
+"Select text to find" = "请选择要查找的文字";

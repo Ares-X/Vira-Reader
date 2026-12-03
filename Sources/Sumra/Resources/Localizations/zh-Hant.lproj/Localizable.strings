@@ -886,3 +886,13 @@
 "Enable window diagnostics, reproduce the problem, then export the report." = "請開啟視窗診斷，重現問題後再匯出報告。";
 
 "Window diagnostics could not be read. Earlier logs have been kept." = "無法讀取視窗診斷記錄，先前的日誌已保留。";
+
+/* Reader feedback */
+"Annotation copied" = "已拷貝註解";
+"Browser printing was cancelled or did not complete." = "瀏覽器列印已取消或未完成。";
+"No numbered chapter headings found" = "找不到有編號的章節標題";
+"No text in the selection" = "所選範圍內沒有文字";
+"No unsaved changes" = "沒有未儲存的變更";
+"Page or label not found" = "找不到該頁面或頁面標籤";
+"Place the text cursor before reading aloud" = "請先將文字游標置於要開始朗讀的位置";
+"Select text to find" = "請選取要尋找的文字";

@@ -809,3 +809,36 @@
 
 "Show Tab Bar" = "Hiện thanh tab";
 "Hide Tab Bar" = "Ẩn thanh tab";
+
+/* Reader feedback */
+"Annotation copied" = "Đã sao chép chú thích";
+"Browser printing was cancelled or did not complete." = "Thao tác in từ trình duyệt đã bị hủy hoặc chưa hoàn tất.";
+"Hide Idle Cursor in Full Screen" = "Ẩn con trỏ khi không di chuyển ở chế độ toàn màn hình";
+"No numbered chapter headings found" = "Không tìm thấy tiêu đề chương có đánh số";
+"No text in the selection" = "Phần được chọn không có văn bản";
+"No unsaved changes" = "Không có thay đổi chưa lưu";
+"Page or label not found" = "Không tìm thấy trang hoặc nhãn trang";
+"Place the text cursor before reading aloud" = "Đặt con trỏ văn bản tại vị trí muốn bắt đầu đọc thành tiếng";
+"Select text to find" = "Chọn văn bản cần tìm";
+
+/* Window diagnostics */
+"Diagnostics" = "Chẩn đoán";
+"Window Diagnostics" = "Chẩn đoán cửa sổ";
+"Record Window Diagnostics" = "Ghi dữ liệu chẩn đoán cửa sổ";
+"Off by default. When enabled, recording stays on after restarting Vira Reader." = "Mặc định tính năng này ở trạng thái tắt. Khi bật, tính năng ghi vẫn hoạt động sau khi khởi động lại Vira Reader.";
+"Privacy and Retention" = "Quyền riêng tư và lưu giữ dữ liệu";
+"Records only Vira Reader window, tab and full-screen events. Does not record file names, paths, document contents or keystrokes. Nothing is uploaded automatically." = "Chỉ ghi các sự kiện liên quan đến cửa sổ, tab và chế độ toàn màn hình của Vira Reader. Không ghi tên tệp, đường dẫn, nội dung tài liệu hoặc thao tác nhấn phím. Không có dữ liệu nào được tự động tải lên.";
+"Each recording is kept separately until you delete it from the diagnostics folder. Export a ZIP archive to attach to a GitHub issue." = "Mỗi bản ghi được lưu riêng cho đến khi bạn xóa khỏi thư mục chẩn đoán. Xuất tệp ZIP để đính kèm vào báo cáo sự cố trên GitHub.";
+"Mark Current Window State" = "Đánh dấu trạng thái hiện tại của cửa sổ";
+"Export Window Diagnostics…" = "Xuất dữ liệu chẩn đoán cửa sổ…";
+"Show Diagnostics Folder" = "Hiển thị thư mục chẩn đoán";
+"%1$ld recording files · %2$@" = "Số tệp bản ghi: %1$ld · %2$@";
+"Window diagnostics could not be recorded. Earlier logs have been kept." = "Không thể ghi dữ liệu chẩn đoán cửa sổ. Nhật ký trước đó vẫn được giữ lại.";
+"Export Window Diagnostics" = "Xuất dữ liệu chẩn đoán cửa sổ";
+"Export Failed" = "Xuất không thành công";
+"Window diagnostics could not be exported. Earlier logs have been kept." = "Không thể xuất dữ liệu chẩn đoán cửa sổ. Nhật ký trước đó vẫn được giữ lại.";
+"Unable to Open Diagnostics Folder" = "Không thể mở thư mục chẩn đoán";
+"The diagnostics folder could not be opened." = "Không mở được thư mục chẩn đoán.";
+"No Window Diagnostics" = "Không có dữ liệu chẩn đoán cửa sổ";
+"Enable window diagnostics, reproduce the problem, then export the report." = "Bật chẩn đoán cửa sổ, tái hiện sự cố, rồi xuất báo cáo.";
+"Window diagnostics could not be read. Earlier logs have been kept." = "Không thể đọc dữ liệu chẩn đoán cửa sổ. Nhật ký trước đó vẫn được giữ lại.";

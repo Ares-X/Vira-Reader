@@ -811,3 +811,36 @@
 
 "Show Tab Bar" = "탭 막대 보기";
 "Hide Tab Bar" = "탭 막대 가리기";
+
+/* Reader feedback */
+"Annotation copied" = "주석을 복사했습니다";
+"Browser printing was cancelled or did not complete." = "브라우저 인쇄가 취소되었거나 완료되지 않았습니다.";
+"Hide Idle Cursor in Full Screen" = "전체 화면에서 사용하지 않는 포인터 숨기기";
+"No numbered chapter headings found" = "번호가 매겨진 장 제목을 찾지 못했습니다";
+"No text in the selection" = "선택 영역에 텍스트가 없습니다";
+"No unsaved changes" = "저장하지 않은 변경 사항이 없습니다";
+"Page or label not found" = "페이지 또는 페이지 레이블을 찾을 수 없습니다";
+"Place the text cursor before reading aloud" = "소리 내어 읽기 전에 시작할 위치에 텍스트 커서를 놓으세요";
+"Select text to find" = "찾을 텍스트를 선택하세요";
+
+/* Window diagnostics */
+"Diagnostics" = "진단";
+"Window Diagnostics" = "윈도우 진단";
+"Record Window Diagnostics" = "윈도우 진단 기록";
+"Off by default. When enabled, recording stays on after restarting Vira Reader." = "기본적으로 꺼져 있습니다. 켜면 Vira Reader를 다시 시작한 후에도 기록이 계속됩니다.";
+"Privacy and Retention" = "개인정보 보호 및 기록 보관";
+"Records only Vira Reader window, tab and full-screen events. Does not record file names, paths, document contents or keystrokes. Nothing is uploaded automatically." = "Vira Reader의 윈도우, 탭 및 전체 화면 관련 이벤트만 기록합니다. 파일 이름, 경로, 문서 내용, 키 입력은 기록하지 않습니다. 자동으로 업로드되는 데이터는 없습니다.";
+"Each recording is kept separately until you delete it from the diagnostics folder. Export a ZIP archive to attach to a GitHub issue." = "각 기록은 진단 폴더에서 삭제할 때까지 별도로 보관됩니다. GitHub 이슈에 첨부하려면 ZIP 아카이브로 내보내세요.";
+"Mark Current Window State" = "현재 윈도우 상태 표시";
+"Export Window Diagnostics…" = "윈도우 진단 내보내기…";
+"Show Diagnostics Folder" = "진단 폴더 보기";
+"%1$ld recording files · %2$@" = "기록 파일 %1$ld개 · %2$@";
+"Window diagnostics could not be recorded. Earlier logs have been kept." = "윈도우 진단을 기록할 수 없습니다. 이전 로그는 보관되었습니다.";
+"Export Window Diagnostics" = "윈도우 진단 내보내기";
+"Export Failed" = "내보내기 실패";
+"Window diagnostics could not be exported. Earlier logs have been kept." = "윈도우 진단을 내보낼 수 없습니다. 이전 로그는 보관되었습니다.";
+"Unable to Open Diagnostics Folder" = "진단 폴더를 열 수 없음";
+"The diagnostics folder could not be opened." = "진단 폴더를 열 수 없습니다.";
+"No Window Diagnostics" = "윈도우 진단 기록 없음";
+"Enable window diagnostics, reproduce the problem, then export the report." = "윈도우 진단을 켜고 문제를 재현한 다음 보고서를 내보내세요.";
+"Window diagnostics could not be read. Earlier logs have been kept." = "윈도우 진단을 읽을 수 없습니다. 이전 로그는 보관되었습니다.";
