@@ -65,6 +65,58 @@ final class SavedTabGroupBehaviorTests: XCTestCase {
         XCTAssertTrue(ReaderWindows.savedTabGroupKeys.contains(renamed))
     }
 
+    func testDeletingSavedGroupsKeepsTheSameDialogUntilTheLastGroup() throws {
+        let fixture = try Fixture()
+        defer { fixture.close() }
+        let defaults = UserDefaults.standard
+        let prefix = "delete-" + UUID().uuidString
+        let first = prefix + "-first", last = prefix + "-last"
+        let firstKey = "tabGroup:" + first, lastKey = "tabGroup:" + last
+        var arguments = defaults.volatileDomain(forName: UserDefaults.argumentDomain)
+        for key in ReaderWindows.savedTabGroupKeys { arguments[key] = Data("[]".utf8) }
+        defaults.setVolatileDomain(arguments, forName: UserDefaults.argumentDomain)
+        defer {
+            defaults.removeObject(forKey: firstKey)
+            defaults.removeObject(forKey: lastKey)
+        }
+        ReaderWindows.save([fixture.saved[0]], key: firstKey)
+        ReaderWindows.save([fixture.saved[1]], key: lastKey)
+        let survivingPayload = try XCTUnwrap(defaults.data(forKey: lastKey))
+        var clickedLastDelete = false
+        func control<T: NSView>(_ type: T.Type, in view: NSView, matching match: (T) -> Bool) -> T? {
+            if let candidate = view as? T, match(candidate) { return candidate }
+            for subview in view.subviews {
+                if let candidate = control(type, in: subview, matching: match) { return candidate }
+            }
+            return nil
+        }
+        respondToDialogs([{ window in
+            guard let content = window?.contentView,
+                  let picker = control(NSPopUpButton.self, in: content, matching: { _ in true }),
+                  let delete = control(NSButton.self, in: content, matching: { $0.title == L("Delete") }) else {
+                XCTFail("Missing saved-group controls")
+                return .cancel
+            }
+            picker.selectItem(withTitle: first)
+            delete.performClick(nil)
+            RunLoop.main.perform(inModes: [.modalPanel]) {
+                MainActor.assumeIsolated {
+                    XCTAssertTrue(NSApp.modalWindow === window)
+                    XCTAssertEqual(picker.itemTitles, [last])
+                    XCTAssertEqual(picker.titleOfSelectedItem, last)
+                    XCTAssertNil(defaults.object(forKey: firstKey))
+                    XCTAssertEqual(defaults.data(forKey: lastKey), survivingPayload)
+                    clickedLastDelete = true
+                    delete.performClick(nil)
+                }
+            }
+            return nil
+        }]) { fixture.state.restoreTabGroup() }
+        XCTAssertTrue(clickedLastDelete)
+        XCTAssertNil(NSApp.modalWindow)
+        XCTAssertNil(defaults.object(forKey: lastKey))
+    }
+
     func testRestoreNewTabAppendsToCurrentNativeGroupAndKeepsPositions() throws {
         let fixture = try Fixture()
         defer { fixture.close() }
@@ -476,13 +528,13 @@ final class SavedTabGroupBehaviorTests: XCTestCase {
         XCTAssertEqual(UserDefaults.standard.data(forKey: otherKey), otherOriginal)
     }
 
-    private func respondToDialogs(_ responses: [(NSWindow?) -> NSApplication.ModalResponse],
+    private func respondToDialogs(_ responses: [(NSWindow?) -> NSApplication.ModalResponse?],
                                   perform action: () -> Void,
                                   file: StaticString = #filePath, line: UInt = #line) {
         var index = 0
         var lastAnsweredWindow: NSWindow?
-        func answer(_ response: NSApplication.ModalResponse) {
-            NSApp.stopModal(withCode: response)
+        func answer(_ response: NSApplication.ModalResponse?) {
+            if let response { NSApp.stopModal(withCode: response) }
             // stopModal returns control after AppKit processes the next event.
             // An observer runs before waiting, so supply that event explicitly.
             let event = NSEvent.otherEvent(with: .applicationDefined, location: .zero, modifierFlags: [],

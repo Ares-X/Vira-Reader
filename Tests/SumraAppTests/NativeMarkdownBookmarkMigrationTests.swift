@@ -31,7 +31,7 @@ final class NativeMarkdownBookmarkMigrationTests: XCTestCase {
         state.bookmarks = [delta, gamma, unrelated]
         defaults.set(try JSONEncoder().encode(state.bookmarks), forKey: "bookmarks")
         let opening = ReadingPosition(anchor: "md2:0:0:1", markdownRenderer: .paged, zoom: 1.1,
-            fontSize: 17, userCSS: "p{word-spacing:1px;}")
+            fontSize: 17, userCSS: "p{word-spacing:1px;}", preferenceRevisions: ReaderPreferences.readingRevisions)
         state.openWithoutHistory(source, at: opening)
         try await waitUntilIdle(state)
         XCTAssertNil(state.error)

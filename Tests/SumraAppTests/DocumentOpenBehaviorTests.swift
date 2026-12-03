@@ -127,13 +127,21 @@ final class DocumentOpenBehaviorTests: XCTestCase {
         delegate.installWindowOpener { created.append($0) }
         delegate.finishLaunching()
         delegate.application(NSApp, open: fixture.urls)
-        XCTAssertEqual(created.map(\.path), fixture.urls.map(\.path))
-        XCTAssertTrue(created.allSatisfy { $0.tabWith == fixture.window.windowNumber })
+        let tabs = fixture.window.tabGroup?.windows.filter { $0 !== fixture.window } ?? []
+        defer { for tab in tabs { tab.close() } }
+        if #available(macOS 14, *) {
+            XCTAssertEqual(tabs.compactMap { ($0.delegate as? ReaderCloseGuard)?.openingPath }.sorted(), fixture.urls.map(\.path).sorted())
+        } else {
+            XCTAssertEqual(created.map(\.path), fixture.urls.map(\.path))
+            XCTAssertTrue(created.allSatisfy { $0.tabWith == fixture.window.windowNumber })
+        }
 
         UserDefaults.standard.set(true, forKey: "disableTabs")
         XCTAssertFalse(ReaderMenuCommand.newTab.enabled(fixture.state))
+        let openedCount = created.count
         ReaderMenuCommand.newTab.run(fixture.state, choose: { _ in XCTFail("Disabled tabs must not show a picker") })
-        XCTAssertEqual(created.count, 2)
+        XCTAssertEqual(created.count, openedCount)
+        XCTAssertEqual(fixture.window.tabGroup?.windows.filter { $0 !== fixture.window } ?? [], tabs)
     }
 
     func testNewTabSelectionOverridesEveryDefaultOpenPolicyWithoutReplacingTheBook() throws {
@@ -210,7 +218,7 @@ final class DocumentOpenBehaviorTests: XCTestCase {
             defaults.set(true, forKey: "disableReadingState")
             state = ReaderState(recordsHistory: false)
             window = NSWindow(contentRect: CGRect(x: 2000, y: 100, width: 560, height: 400),
-                              styleMask: .borderless, backing: .buffered, defer: false)
+                              styleMask: [.titled, .closable], backing: .buffered, defer: false)
             window.isReleasedWhenClosed = false
             window.alphaValue = 0; window.ignoresMouseEvents = true
             state.window = window

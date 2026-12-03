@@ -648,7 +648,7 @@ final class NativePDFOutputTests: XCTestCase {
         XCTAssertEqual(outline[2].url, "https://example.com/")
         XCTAssertEqual(outline[3].page, 2); XCTAssertEqual(outline[3].x, 5); XCTAssertEqual(outline[3].y, 66)
         XCTAssertEqual(outline[3].zoom, 2)
-        XCTAssertEqual(outline[3].url, directory.url.appendingPathComponent("remote.pdf").absoluteString)
+        XCTAssertEqual(outline[3].url, directory.url.appendingPathComponent("remote.pdf").absoluteString + "#page=3&zoom=200,5,66")
         XCTAssertEqual(xmp, Data(#"<x:xmpmeta xmlns:x="adobe:ns:meta/"/>"#.utf8))
         let state = try await pages.pdfInfo()
         XCTAssertFalse(try XCTUnwrap(state).dirty)

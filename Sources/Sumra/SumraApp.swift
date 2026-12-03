@@ -2205,6 +2205,23 @@ private struct ReaderFileThumbnail: View {
     }
 }
 
+@MainActor
+private final class SavedTabGroupPicker: NSPopUpButton {
+    var selectedKey: String? { titleOfSelectedItem.map { "tabGroup:" + $0 } }
+
+    @objc func deleteSelectedGroup() {
+        guard let selectedKey else { return }
+        let index = indexOfSelectedItem
+        UserDefaults.standard.removeObject(forKey: selectedKey)
+        removeItem(at: index)
+        if numberOfItems == 0 {
+            NSApp.stopModal(withCode: .cancel)
+        } else {
+            selectItem(at: min(index, numberOfItems - 1))
+        }
+    }
+}
+
 extension ReaderState {
     func duplicate(inTab: Bool) {
         ReaderWindowDiagnostics.event("command.duplicate", window: window,
@@ -2328,25 +2345,24 @@ extension ReaderState {
             guard !names.isEmpty else { return }
             let alert = NSAlert()
             alert.messageText = L("Manage Tab Groups")
-            let picker = NSPopUpButton(frame: NSRect(x: 0, y: 0, width: 260, height: 26))
+            let picker = SavedTabGroupPicker(frame: NSRect(x: 0, y: 0, width: 260, height: 26))
             picker.addItems(withTitles: names.map { String($0.dropFirst("tabGroup:".count)) })
             if let selectedKey, let index = names.firstIndex(of: selectedKey) { picker.selectItem(at: index) }
             alert.accessoryView = picker
             alert.addButton(withTitle: L("Open"))
             alert.addButton(withTitle: L("Rename"))
-            alert.addButton(withTitle: L("Delete"))
+            let delete = alert.addButton(withTitle: L("Delete"))
+            delete.target = picker
+            delete.action = #selector(SavedTabGroupPicker.deleteSelectedGroup)
             alert.addButton(withTitle: L("Cancel")).keyEquivalent = "\u{1b}"
             let response = alert.runModal()
-            let key = names[picker.indexOfSelectedItem]
+            guard let key = picker.selectedKey else { return }
             switch response {
             case .alertFirstButtonReturn:
                 ReaderWindows.restoreTabGroup(ReaderWindows.saved(key), in: self) { self.createWindow?($0) }
                 return
             case .alertSecondButtonReturn:
                 selectedKey = renameTabGroup(key)
-            case .alertThirdButtonReturn:
-                UserDefaults.standard.removeObject(forKey: key)
-                return
             default:
                 return
             }

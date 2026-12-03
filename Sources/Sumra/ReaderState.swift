@@ -584,10 +584,16 @@ final class ReaderState: ObservableObject {
     @Published var speechPaused = false
     @Published var speechRequested = false
     @Published var speechVoice = UserDefaults.standard.string(forKey: "speechVoice") ?? "" {
-        didSet { speech.setVoice(speechVoice.isEmpty ? nil : NSSpeechSynthesizer.VoiceName(rawValue: speechVoice)); UserDefaults.standard.set(speechVoice, forKey: "speechVoice") }
+        didSet {
+            speech?.setVoice(selectedSpeechVoice)
+            UserDefaults.standard.set(speechVoice, forKey: "speechVoice")
+        }
     }
     @Published var speechRate = UserDefaults.standard.object(forKey: "speechRate") as? Double ?? 180 {
-        didSet { speech.rate = Float(speechRate); UserDefaults.standard.set(speechRate, forKey: "speechRate") }
+        didSet {
+            speech?.rate = Float(speechRate)
+            UserDefaults.standard.set(speechRate, forKey: "speechRate")
+        }
     }
     @Published var speechFollow = true { didSet { if !speechFollow, hasDocument { send(.speechHighlight(location: 0, length: 0)) } } }
     weak var browserView: WKWebView?
@@ -629,8 +635,11 @@ final class ReaderState: ObservableObject {
     var browserTemporary: TemporaryDirectory?
     var selectionScreenBounds: (() async -> CGRect?)?
 
-    private var speech = NSSpeechSynthesizer()
+    private var speech: NSSpeechSynthesizer?
     private let speechDelegate = ReaderSpeechDelegate()
+    private var selectedSpeechVoice: NSSpeechSynthesizer.VoiceName? {
+        speechVoice.isEmpty ? nil : NSSpeechSynthesizer.VoiceName(rawValue: speechVoice)
+    }
     private(set) var speechPage: Int?
     private var speechLocation: PageLocation?
     private var speechNeedsNextPage = false
@@ -674,7 +683,6 @@ final class ReaderState: ObservableObject {
     init(recordsHistory: Bool = true, restoring payload: WindowPayload? = nil) {
         self.recordsHistory = payload?.recordsHistory ?? recordsHistory
         restoredPayload = payload
-        speech.delegate = speechDelegate
         speechDelegate.word = { [weak self] range in
             guard let self, self.speechFollow, self.speechRequested, self.speechHighlightEnabled else { return }
             self.send(.speechHighlight(location: self.speechOffset + range.location, length: range.length))
@@ -1317,8 +1325,7 @@ extension ReaderState {
             showStatusNotice(L("No readable text at this position"))
             return
         }
-        claimSpeech()
-        speechActive = speech.startSpeaking(text)
+        speechActive = startSpeaking(text)
         speechRequested = speechActive
         if !speechActive { showStatusNotice(L("Cannot start speech synthesis")) }
     }
@@ -1346,7 +1353,7 @@ extension ReaderState {
                     speechPage = speechLocation.map(pageNumber)
                     speechOffset = 0; speechHighlightEnabled = true
                     updatePosition(result.position); send(.restore(result.position))
-                    claimSpeech(); speechActive = speech.startSpeaking(result.text)
+                    speechActive = startSpeaking(result.text)
                     if !speechActive { showStatusNotice(L("Cannot start speech synthesis")); speechPage = nil; speechLocation = nil; speechRequested = false }
                     return
                 }
@@ -1371,7 +1378,7 @@ extension ReaderState {
 
     func pauseReading(immediately: Bool = false) {
         guard speechRequested, !speechPaused else { return }
-        if speechActive { speech.pauseSpeaking(at: immediately ? .immediateBoundary : .wordBoundary) }
+        if speechActive { speech?.pauseSpeaking(at: immediately ? .immediateBoundary : .wordBoundary) }
         else { speechTask?.cancel(); speechTask = nil }
         speechPaused = true
     }
@@ -1383,23 +1390,31 @@ extension ReaderState {
             reader.pauseReading(immediately: true)
         }
     }
+    private func startSpeaking(_ text: String) -> Bool {
+        claimSpeech()
+        // Creating or resetting a reader should not wait for the speech service.
+        if let speech { return speech.startSpeaking(text) }
+        let synthesizer = NSSpeechSynthesizer()
+        synthesizer.delegate = speechDelegate
+        synthesizer.setVoice(selectedSpeechVoice)
+        synthesizer.rate = Float(speechRate)
+        speech = synthesizer
+        return synthesizer.startSpeaking(text)
+    }
     func continueReading() {
         guard speechRequested, speechPaused else { return }
         claimSpeech()
         speechPaused = false
-        if speechActive { speech.continueSpeaking() }
+        if speechActive { speech?.continueSpeaking() }
         else { readNextPage() }
     }
     func stopReading() {
         speechPage = nil; speechLocation = nil; speechNeedsNextPage = false
         speechTask?.cancel()
         speechTask = nil
-        speech.delegate = nil
-        speech.stopSpeaking()
-        speech = NSSpeechSynthesizer()
-        speech.delegate = speechDelegate
-        speech.setVoice(speechVoice.isEmpty ? nil : NSSpeechSynthesizer.VoiceName(rawValue: speechVoice))
-        speech.rate = Float(speechRate)
+        speech?.delegate = nil
+        speech?.stopSpeaking()
+        speech = nil
         speechActive = false
         speechPaused = false
         speechRequested = false

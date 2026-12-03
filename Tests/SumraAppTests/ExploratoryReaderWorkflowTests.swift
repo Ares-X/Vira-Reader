@@ -12,8 +12,9 @@ final class ExploratoryReaderWorkflowTests: XCTestCase {
         let file = directory.url.appendingPathComponent("fresh.md")
         try "# A new book\n\nThis book has never been opened.\n".write(to: file, atomically: true, encoding: .utf8)
         let defaults = UserDefaults.standard
-        let keys = ["formatDefaults", "theme", MarkdownRenderer.preferenceKey(for: file)]
+        let keys = ["formatDefaults", "theme", "readingPreferenceRevisions", MarkdownRenderer.preferenceKey(for: file)]
         let previous = keys.map { defaults.object(forKey: $0) }
+        defaults.removeObject(forKey: "readingPreferenceRevisions")
         let state = ReaderState(recordsHistory: false)
         defer {
             state.windowClosed()
@@ -135,8 +136,9 @@ final class ExploratoryReaderWorkflowTests: XCTestCase {
             for (key, value) in zip(keys, previous) { defaults.set(value, forKey: key) }
             withExtendedLifetime(directory) {}
         }
-        let formats = ["text": ReadingPosition(fontSize: 21),
-                       "html": ReadingPosition(flow: "continuous", fontSize: 25)]
+        let revisions = ReaderPreferences.readingRevisions
+        let formats = ["text": ReadingPosition(fontSize: 21, preferenceRevisions: revisions),
+                       "html": ReadingPosition(flow: "continuous", fontSize: 25, preferenceRevisions: revisions)]
         defaults.set(String(decoding: try JSONEncoder().encode(formats), as: UTF8.self), forKey: "formatDefaults")
         defaults.set("dark", forKey: "theme")
         defaults.set(false, forKey: "useFixedPageUI"); defaults.set(true, forKey: "disableHistory")
@@ -144,9 +146,9 @@ final class ExploratoryReaderWorkflowTests: XCTestCase {
         try await settle(state)
         XCTAssertEqual(state.fontSize, 21); XCTAssertEqual(state.theme, "dark")
         state.showFindPanel(); state.updateFindQuery("Original")
-        state.openWithoutHistory(html, at: .init(x: 4, y: 90, fontSize: 29))
-        state.openWithoutHistory(text, at: .init(x: 0, y: 12, fontSize: 23))
-        state.openWithoutHistory(html, at: .init(x: 8, y: 150, fontSize: 27))
+        state.openWithoutHistory(html, at: .init(x: 4, y: 90, fontSize: 29, preferenceRevisions: revisions))
+        state.openWithoutHistory(text, at: .init(x: 0, y: 12, fontSize: 23, preferenceRevisions: revisions))
+        state.openWithoutHistory(html, at: .init(x: 8, y: 150, fontSize: 27, preferenceRevisions: revisions))
         try await settle(state)
         XCTAssertEqual(state.document?.url, html)
         XCTAssertTrue(state.isBrowser)
