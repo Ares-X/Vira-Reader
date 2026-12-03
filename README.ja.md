@@ -91,7 +91,7 @@ open "dist/Vira Reader.app"
 
 バグ報告、機能の提案、プルリクエストを歓迎します。バグ報告には、可能であれば macOS と Vira Reader のバージョン、ファイル形式、再現手順、共有可能なサンプルを添えてください。[GitHub Issues](https://github.com/Ares-X/Vira-Reader/issues)
 
-アプリは 25 の言語・地域向けに翻訳されており、翻訳の改善も歓迎します。README の翻訳を更新するときは、英語版を基準にセクションの順序と共通情報を揃えてください。[言語対応と検証](docs/LANGUAGE_SUPPORT.md)・[英語版 README](README.md)
+アプリは 14 の言語・地域向けに翻訳されており、翻訳の改善も歓迎します。README の翻訳を更新するときは、英語版を基準にセクションの順序と共通情報を揃えてください。[言語対応と検証](docs/LANGUAGE_SUPPORT.md)・[英語版 README](README.md)
 
 <!-- community-contributors:start -->
 ## コミュニティ貢献者

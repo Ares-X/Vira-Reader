@@ -7,8 +7,8 @@ let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingL
     .appendingPathComponent("Sources/Sumra/Resources/Localizations")
 let languages =
 [
-    "ko": "kr", "ms": "my", "pt-BR": "br", "pt-PT": "pt",
-    "zh-Hans": "cn", "vi": "vn", "zh-Hant": "tw",
+    "ko": "kr", "pt-BR": "br", "pt-PT": "pt",
+    "zh-Hans": "cn", "zh-Hant": "tw",
 ]
 // The audit owns the complete inventory, including dynamic menu/choice labels.
 func inventory() throws -> [String] {

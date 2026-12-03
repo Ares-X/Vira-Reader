@@ -89,7 +89,7 @@ Use `./scripts/run-dev.sh` to build and launch a development copy. Local builds 
 
 Share your macOS and Vira Reader versions, file format, and steps to reproduce a problem. Include a shareable sample if possible. [Report a bug or suggest a feature](https://github.com/Ares-X/Vira-Reader/issues)
 
-The app offers 25 interface language and region options. Native-speaker reviews are welcome. Keep all four README editions in sync when changing shared information. [Language support](docs/LANGUAGE_SUPPORT.md)
+The app offers 14 interface language and region options. Native-speaker reviews are welcome. Keep all four README editions in sync when changing shared information. [Language support](docs/LANGUAGE_SUPPORT.md)
 
 <!-- community-contributors:start -->
 ## Community contributors

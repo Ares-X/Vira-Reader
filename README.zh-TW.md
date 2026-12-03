@@ -89,7 +89,7 @@ open "dist/Vira Reader.app"
 
 回報時請提供 macOS 和 Vira Reader 的版本、檔案格式與重現步驟。若方便，請附上可公開分享的範例檔。[回報問題或提出建議](https://github.com/Ares-X/Vira-Reader/issues)
 
-App 提供 25 種介面語言和地區選項，歡迎母語使用者協助校訂。更新 README 的共用資訊時，請同步維護四種語言版本。[語言支援](docs/LANGUAGE_SUPPORT.md)
+App 提供 14 種介面語言和地區選項，歡迎母語使用者協助校訂。更新 README 的共用資訊時，請同步維護四種語言版本。[語言支援](docs/LANGUAGE_SUPPORT.md)
 
 <!-- community-contributors:start -->
 ## 社群貢獻者
