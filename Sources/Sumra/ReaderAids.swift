@@ -230,7 +230,7 @@ extension ReaderState {
             if isPDF, !target.hasPrefix("#") { return }
             if let scheme = URL(string: target)?.scheme, scheme != "leaf" { return }
         }
-        navigate(.href(target))
+        navigate(.href(target), sidebar: allowExternal ? nil : .contents)
     }
 
     // Sumatra TableOfContents.cpp: expand to a level, with a useful single root.
@@ -416,7 +416,8 @@ struct ContentsTree: View {
             .onAppear { followCurrentPage() }
     }
     private func followCurrentPage() {
-        if state.followContents, state.contentsQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+        if state.followContents, !state.hasSidebarNavigation(.contents),
+           state.contentsQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             state.revealCurrentContents()
         }
     }

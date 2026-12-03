@@ -943,59 +943,168 @@ API int lf_pdf_select_pages(const char *source, const char *destination, const c
     fz_drop_context(ctx); return ok;
 }
 
+// EngineMupdf.cpp uses these same converters from MuPDF's pdf-link.c.
+extern char *pdf_parse_link_action(fz_context *, pdf_document *, pdf_obj *, int);
+extern char *pdf_parse_link_dest(fz_context *, pdf_document *, pdf_obj *);
+
 // MuPDF tools/pdfmerge.c's outline walk, specialized to whole input documents.
 // Pending parent headings are copied when their first retained child is seen.
 typedef struct {
-    fz_context *ctx; pdf_document *source;
+    fz_outline_item item;
+    pdf_obj *external_action, *output_node;
+    int visible_children;
+} MergeOutlineItem;
+typedef struct {
+    fz_context *ctx; pdf_document *source, *output;
     fz_outline_iterator *from, *to;
-    int page_count, page_offset, copied_depth;
-    fz_list(fz_outline_item, items);
+    int page_count, page_offset, copied_depth, visible_items;
+    fz_list(MergeOutlineItem, items);
 } MergeOutline;
-static void merge_outline_items(MergeOutline *s) {
+
+static void merge_outline_external_action(fz_context *ctx, pdf_obj *node, const MergeOutlineItem *target) {
+    pdf_obj *original = target->external_action;
+    pdf_obj *kind = pdf_resolve_indirect_chain(ctx, pdf_dict_get(ctx, original, PDF_NAME(S)));
+    pdf_obj *action = pdf_dict_put_dict(ctx, node, PDF_NAME(A), 4);
+    pdf_dict_put(ctx, action, PDF_NAME(S), kind);
+    if (kind == PDF_NAME(URI)) {
+        // The iterator has already resolved any document-level URI base.
+        pdf_dict_put_text_string(ctx, action, PDF_NAME(URI), target->item.uri);
+        pdf_obj *is_map = pdf_resolve_indirect_chain(ctx, pdf_dict_gets(ctx, original, "IsMap"));
+        if (pdf_is_bool(ctx, is_map)) pdf_dict_puts(ctx, action, "IsMap", is_map);
+        return;
+    }
+
+    // The iterator serializes file: links as /Dest. Write /GoToR with its
+    // original destination and file specification, copying only navigation data.
+    pdf_obj *dest = pdf_resolve_indirect_chain(ctx, pdf_dict_get(ctx, original, PDF_NAME(D)));
+    if (pdf_is_name(ctx, dest) || pdf_is_string(ctx, dest)) {
+        pdf_dict_put(ctx, action, PDF_NAME(D), dest);
+    } else {
+        int count = pdf_array_len(ctx, dest);
+        pdf_obj *array = pdf_dict_put_array(ctx, action, PDF_NAME(D), count);
+        for (int i = 0; i < count; ++i) {
+            pdf_obj *value = pdf_resolve_indirect_chain(ctx, pdf_array_get(ctx, dest, i));
+            pdf_array_push(ctx, array, pdf_is_number(ctx, value) || pdf_is_name(ctx, value) ? value : PDF_NULL);
+        }
+    }
+    pdf_obj *file = pdf_resolve_indirect_chain(ctx, pdf_dict_get(ctx, original, PDF_NAME(F)));
+    if (pdf_is_string(ctx, file)) {
+        pdf_dict_put(ctx, action, PDF_NAME(F), file);
+    } else {
+        pdf_obj *spec = pdf_dict_put_dict(ctx, action, PDF_NAME(F), 7);
+        pdf_dict_put(ctx, spec, PDF_NAME(Type), PDF_NAME(Filespec));
+        pdf_obj *system = pdf_resolve_indirect_chain(ctx, pdf_dict_get(ctx, file, PDF_NAME(FS)));
+        if (pdf_is_name(ctx, system)) pdf_dict_put(ctx, spec, PDF_NAME(FS), system);
+        pdf_obj *keys[] = {PDF_NAME(F), PDF_NAME(UF), PDF_NAME(Unix), PDF_NAME(DOS), PDF_NAME(Mac)};
+        for (int i = 0; i < nelem(keys); ++i) {
+            pdf_obj *name = pdf_resolve_indirect_chain(ctx, pdf_dict_get(ctx, file, keys[i]));
+            if (pdf_is_string(ctx, name)) pdf_dict_put(ctx, spec, keys[i], name);
+        }
+    }
+    pdf_obj *new_window = pdf_resolve_indirect_chain(ctx, pdf_dict_gets(ctx, original, "NewWindow"));
+    if (pdf_is_bool(ctx, new_window)) pdf_dict_puts(ctx, action, "NewWindow", new_window);
+}
+
+static char *merge_outline_local_uri(MergeOutline *s, const char *uri, pdf_obj *dest) {
+    fz_context *ctx = s->ctx;
+    char *explicit_uri = NULL, *remapped = NULL;
+    fz_var(explicit_uri);
+    fz_try(ctx) {
+        // The source name tree is unavailable in the merged PDF.
+        if (pdf_is_name(ctx, dest) || pdf_is_string(ctx, dest)) {
+            dest = pdf_lookup_dest(ctx, s->source, dest);
+            if (pdf_is_dict(ctx, dest)) dest = pdf_dict_get(ctx, dest, PDF_NAME(D));
+            if (pdf_is_array(ctx, dest)) explicit_uri = pdf_parse_link_dest(ctx, s->source, dest);
+            uri = explicit_uri;
+        }
+        if (uri) {
+            int page = pdf_resolve_link_dest(ctx, s->source, uri).loc.page;
+            if (page >= 0 && page < s->page_count) {
+                const char *tail = strchr(uri, '&');
+                remapped = fz_asprintf(ctx, "#page=%d%s", page + s->page_offset + 1, tail ? tail : "");
+            }
+        }
+    }
+    fz_always(ctx) { fz_free(ctx, explicit_uri); }
+    fz_catch(ctx) { fz_rethrow(ctx); }
+    return remapped;
+}
+
+static void merge_outline_items(MergeOutline *s, pdf_obj *source_node) {
     fz_context *ctx = s->ctx;
     do {
-        float x, y;
         fz_outline_item *item = fz_outline_iterator_item(ctx, s->from);
-        int page = fz_page_number_from_location(ctx, (fz_document *)s->source,
-            fz_resolve_link(ctx, (fz_document *)s->source, item->uri, &x, &y));
-        fz_outline_item *copy = fz_push_list(ctx, s->items);
-        *copy = *item; copy->title = NULL; copy->uri = NULL;
-        copy->title = item->title ? fz_strdup(ctx, item->title) : NULL;
-        if (item->uri) {
-            const char *tail = strchr(item->uri, '&');
-            copy->uri = !strncmp(item->uri, "#page=", 6)
-                ? fz_asprintf(ctx, "#page=%d%s", page + s->page_offset + 1, tail ? tail : "")
-                : fz_strdup(ctx, item->uri);
+        pdf_obj *dest = pdf_dict_get(ctx, source_node, PDF_NAME(Dest));
+        pdf_obj *action = dest ? NULL : pdf_dict_get(ctx, source_node, PDF_NAME(A));
+        pdf_obj *kind = pdf_resolve_indirect_chain(ctx, pdf_dict_get(ctx, action, PDF_NAME(S)));
+        MergeOutlineItem *copy = fz_push_list(ctx, s->items);
+        *copy = (MergeOutlineItem){ .item = *item };
+        copy->item.title = NULL; copy->item.uri = NULL;
+        copy->item.title = item->title ? fz_strdup(ctx, item->title) : NULL;
+        if (fz_is_external_link(ctx, item->uri)) {
+            if (kind == PDF_NAME(URI) || kind == PDF_NAME(GoToR)) {
+                copy->external_action = action;
+                copy->item.uri = fz_strdup(ctx, item->uri);
+            }
+        } else if (item->uri && kind != PDF_NAME(GoToR)) {
+            if (kind == PDF_NAME(GoTo)) dest = pdf_dict_get(ctx, action, PDF_NAME(D));
+            copy->item.uri = merge_outline_local_uri(s, item->uri, dest);
         }
-        if (page >= 0 && page < s->page_count) {
+        if (copy->item.uri) {
             while (s->copied_depth < s->items_len) {
-                fz_outline_item parent = s->items[s->copied_depth];
-                parent.uri = s->items[s->items_len - 1].uri;
-                fz_outline_iterator_insert(ctx, s->to, &parent); ++s->copied_depth;
+                int depth = s->copied_depth++;
+                MergeOutlineItem *pending = &s->items[depth];
+                MergeOutlineItem *target = pending->item.uri ? pending : copy;
+                fz_outline_item item = pending->item;
+                item.uri = target->external_action ? NULL : target->item.uri;
+                fz_outline_iterator_insert(ctx, s->to, &item);
+                pdf_obj *parent = depth ? s->items[depth - 1].output_node
+                    : pdf_dict_getp(ctx, pdf_trailer(ctx, s->output), "Root/Outlines");
+                pending->output_node = pdf_dict_get(ctx, parent, PDF_NAME(Last));
+                if (target->external_action) merge_outline_external_action(ctx, pending->output_node, target);
                 fz_outline_iterator_prev(ctx, s->to); fz_outline_iterator_down(ctx, s->to);
             }
         }
         int children = fz_outline_iterator_down(ctx, s->from);
-        if (children == 0) merge_outline_items(s);
+        if (children == 0) merge_outline_items(s, pdf_dict_get(ctx, source_node, PDF_NAME(First)));
         if (children >= 0) fz_outline_iterator_up(ctx, s->from);
         int depth = s->items_len - 1;
-        if (s->copied_depth > depth) { s->copied_depth = depth; fz_outline_iterator_up(ctx, s->to); }
+        copy = &s->items[depth];
+        if (copy->output_node) {
+            // Insert always starts a node closed. Set Count once its retained children are known.
+            int child_count = copy->visible_children;
+            if (child_count) pdf_dict_put_int(ctx, copy->output_node, PDF_NAME(Count), copy->item.is_open ? child_count : -child_count);
+            int visible = 1 + (copy->item.is_open ? child_count : 0);
+            if (depth) s->items[depth - 1].visible_children += visible;
+            else s->visible_items += visible;
+            s->copied_depth = depth;
+            fz_outline_iterator_up(ctx, s->to);
+        }
         fz_outline_iterator_next(ctx, s->to);
-        fz_free(ctx, s->items[depth].title); fz_free(ctx, s->items[depth].uri); --s->items_len;
+        fz_free(ctx, copy->item.title); fz_free(ctx, copy->item.uri); --s->items_len;
+        source_node = pdf_dict_get(ctx, source_node, PDF_NAME(Next));
     } while (fz_outline_iterator_next(ctx, s->from) == 0);
 }
 static void merge_outline(fz_context *ctx, pdf_document *source, pdf_document *output, int offset) {
-    MergeOutline state = {0}; state.ctx = ctx; state.source = source;
+    MergeOutline state = {0}; state.ctx = ctx; state.source = source; state.output = output;
     state.page_count = pdf_count_pages(ctx, source); state.page_offset = offset;
     fz_var(state);
     fz_try(ctx) {
         state.from = fz_new_outline_iterator(ctx, (fz_document *)source);
         state.to = fz_new_outline_iterator(ctx, (fz_document *)output);
-        if (fz_outline_iterator_item(ctx, state.to)) while (fz_outline_iterator_next(ctx, state.to) == 0) {}
-        if (fz_outline_iterator_item(ctx, state.from)) merge_outline_items(&state);
+        pdf_obj *first = pdf_dict_getp(ctx, pdf_trailer(ctx, source), "Root/Outlines/First");
+        if (first) {
+            int old_count = pdf_to_int(ctx, pdf_dict_getp(ctx, pdf_trailer(ctx, output), "Root/Outlines/Count"));
+            while (fz_outline_iterator_next(ctx, state.to) == 0) {}
+            merge_outline_items(&state, first);
+            pdf_obj *root = pdf_dict_getp(ctx, pdf_trailer(ctx, output), "Root/Outlines");
+            if (state.visible_items) pdf_dict_put_int(ctx, root, PDF_NAME(Count), old_count + state.visible_items);
+        }
     }
     fz_always(ctx) {
-        for (int i = 0; i < state.items_len; ++i) { fz_free(ctx, state.items[i].title); fz_free(ctx, state.items[i].uri); }
+        for (int i = 0; i < state.items_len; ++i) {
+            fz_free(ctx, state.items[i].item.title); fz_free(ctx, state.items[i].item.uri);
+        }
         fz_free(ctx, state.items);
         fz_drop_outline_iterator(ctx, state.from); fz_drop_outline_iterator(ctx, state.to);
     }
@@ -2597,11 +2706,6 @@ API char *lf_pdf_live_annotations(void *opaque, int page_number, char *error) {
     fz_catch(d->ctx) { snprintf(error, 512, "%s", fz_convert_error(d->ctx, NULL)); free(json.data); return NULL; }
     return lf_json_finish(&json, error);
 }
-
-// EngineMupdf.cpp uses these same MuPDF link converters. They are exported by
-// pdf-link.c, but deliberately not declared in the public annotation header.
-extern char *pdf_parse_link_action(fz_context *, pdf_document *, pdf_obj *, int);
-extern char *pdf_parse_link_dest(fz_context *, pdf_document *, pdf_obj *);
 
 static void live_json_link_dest(SumraJSON *json, fz_link_dest dest) {
     if (dest.loc.page < 0) { lf_json(json, "null"); return; }

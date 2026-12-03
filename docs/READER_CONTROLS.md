@@ -92,8 +92,10 @@ Native contents and search-result lists have transparent backgrounds; the
 containing sidebar owns their theme surface. AppKit keeps native row selection
 and keyboard focus feedback, without adding a separate gray block below search.
 Click in **Page Thumbnails** to give the sidebar keyboard focus. Up and Down
-move the thumbnail highlight and scroll the row into view. Return opens the
-highlighted page. Clicking a thumbnail opens it immediately.
+open the previous or next thumbnail and scroll its row into view. Clicking a
+thumbnail also opens it immediately. In **Contents**, Up and Down follow local
+destinations. During rapid keyboard navigation in either sidebar, the reader
+keeps the latest selection while it finishes the current jump.
 
 Enable **Hide Idle Cursor in Full Screen** in **Settings → Reading** to hide
 the pointer after two seconds of inactivity over a document page. Moving the

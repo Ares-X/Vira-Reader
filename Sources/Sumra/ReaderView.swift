@@ -15,7 +15,7 @@ struct ReaderView: View {
     @AppStorage("hideIdleCursorInFullscreen") private var hideIdleCursorInFullscreen = false
     @FocusState private var sidebarFocused: Bool
     @State private var thumbnailFocus = ReaderListFocus()
-    @State private var thumbnailSelection: Int?
+    @State private var thumbnailSelection: PageLocation?
     @State private var initialNativeCanvas: (document: UUID, bounds: CGRect, position: ReadingPosition)?
     @State private var initialNativeViewport: (document: UUID, size: CGSize)?
     @State private var fullscreenMenuInset: CGFloat = 0
@@ -544,7 +544,7 @@ struct ReaderView: View {
                     ScrollView {
                         LazyVStack {
                             ForEach(0..<state.count, id: \.self) { index in
-                                PageThumbnail(state: state, index: index, selected: index == (thumbnailSelection ?? state.page)) {
+                                PageThumbnail(state: state, index: index, selected: index == selectedThumbnailPage) {
                                     thumbnailFocus.focus()
                                     openThumbnail(index)
                                 }.id(index)
@@ -554,17 +554,14 @@ struct ReaderView: View {
                     .contentShape(Rectangle())
                     .simultaneousGesture(TapGesture().onEnded { thumbnailFocus.focus() })
                     .background {
-                        ReaderListKeys(focus: thumbnailFocus, initiallyFocused: false, move: moveThumbnailSelection,
-                            submit: { if let index = thumbnailSelection { openThumbnail(index) } }, close: focusReader)
+                        ReaderListKeys(focus: thumbnailFocus, initiallyFocused: false, move: moveThumbnailSelection, close: focusReader)
                             .accessibilityHidden(true)
                     }
                     .onAppear { scroll.scrollTo(state.page, anchor: .center) }
-                    .onChange(of: state.page) { page in thumbnailSelection = nil; scroll.scrollTo(page, anchor: .center) }
-                    .onChange(of: document.id) { _ in thumbnailSelection = nil; scroll.scrollTo(state.page, anchor: .center) }
-                    .onChange(of: state.count) { count in
-                        if let index = thumbnailSelection, index >= count { thumbnailSelection = nil }
+                    .onChange(of: selectedThumbnailPage) { page in
+                        scroll.scrollTo(page, anchor: thumbnailSelection == nil ? .center : nil)
                     }
-                    .onChange(of: thumbnailSelection) { index in if let index { scroll.scrollTo(index) } }
+                    .onChange(of: document.id) { _ in thumbnailSelection = nil; scroll.scrollTo(state.page, anchor: .center) }
                     .onDisappear { thumbnailSelection = nil }
                 }
             default: Text(L("This document has no page thumbnails")).foregroundStyle(.secondary)
@@ -572,15 +569,22 @@ struct ReaderView: View {
         }
     }
 
+    private var selectedThumbnailPage: Int {
+        thumbnailSelection.map(state.pageNumber) ?? state.page
+    }
+
     private func moveThumbnailSelection(_ direction: MoveCommandDirection) {
         guard state.count > 0 else { return }
-        let index = thumbnailSelection ?? state.page
-        thumbnailSelection = min(state.count - 1, max(0, index + (direction == .up ? -1 : 1)))
+        let index = selectedThumbnailPage
+        let target = min(state.count - 1, max(0, index + (direction == .up ? -1 : 1)))
+        if target != index { openThumbnail(target) }
     }
 
     private func openThumbnail(_ index: Int) {
-        thumbnailSelection = nil
-        state.navigate(.page(index))
+        thumbnailSelection = state.pageLocation(index)
+        state.navigate(.page(index), sidebar: .thumbnails) {
+            if !state.hasSidebarNavigation(.thumbnails) { thumbnailSelection = nil }
+        }
     }
 
     private func openFiles() {

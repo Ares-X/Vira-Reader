@@ -1,4 +1,5 @@
 #if os(macOS)
+import PDFKit
 import SwiftUI
 import XCTest
 @testable import Sumra
@@ -47,11 +48,11 @@ final class ReaderStatusNoticeTests: XCTestCase {
 }
 
 @MainActor
-final class ReaderThumbnailKeyboardTests: XCTestCase {
-    func testArrowSelectionAndReturnOpenThumbnailWhileKeepingSidebarFocus() async throws {
+final class ReaderSidebarKeyboardTests: XCTestCase {
+    func testThumbnailArrowsOpenPagesDirectlyAndKeepSidebarFocus() async throws {
         _ = NSApplication.shared
         let state = ReaderState(recordsHistory: false)
-        state.document = try nativePDFReadingFixture(pageCount: 3)
+        state.document = try nativePDFReadingFixture(pageCount: 8)
         state.flow = "paged"
         state.spread = false
         state.showThumbnails = true
@@ -68,25 +69,75 @@ final class ReaderThumbnailKeyboardTests: XCTestCase {
         }
         try await waitForReaderFeedback {
             window.contentView?.layoutSubtreeIfNeeded()
-            return state.count == 3 && window.contentView.flatMap(responder) != nil
+            return state.count == 8 && window.contentView.flatMap(responder) != nil
         }
         let keys = try XCTUnwrap(window.contentView.flatMap(responder))
         XCTAssertTrue(window.makeFirstResponder(keys))
 
-        func press(_ code: UInt16, _ character: String) throws {
-            let event = try XCTUnwrap(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [],
-                timestamp: 0, windowNumber: window.windowNumber, context: nil, characters: character,
-                charactersIgnoringModifiers: character, isARepeat: false, keyCode: code))
-            keys.keyDown(with: event)
-        }
-        try press(126, "\u{f700}")
-        try press(125, "\u{f701}")
-        try press(125, "\u{f701}")
-        try press(126, "\u{f700}")
+        try arrow(up: true, in: keys)
         XCTAssertEqual(state.page, 0)
-        try press(36, "\r")
+        try arrow(up: false, in: keys)
         try await waitForReaderFeedback { state.page == 1 }
+        try await waitForReaderFeedback { !state.hasSidebarNavigation(.thumbnails) }
+        var visited: [Int] = []
+        let observation = state.$page.dropFirst().removeDuplicates().sink { visited.append($0) }
+        for up in [false, false, false, true, false] { try arrow(up: up, in: keys) }
+        try await waitForReaderFeedback { state.page == 4 && !state.hasSidebarNavigation(.thumbnails) }
+        withExtendedLifetime(observation) {}
+        XCTAssertTrue(visited.allSatisfy { $0 == 2 || $0 == 4 }, "\(visited)")
         XCTAssertTrue(window.firstResponder === keys)
+        XCTAssertNil(state.error)
+    }
+
+    func testRapidContentsArrowsKeepTheSelectedRowAndSkipQueuedDestinations() async throws {
+        _ = NSApplication.shared
+        let pdf = PDFDocument(), root = PDFOutline()
+        for index in 0..<8 {
+            let page = PDFPage()
+            page.setBounds(CGRect(x: 0, y: 0, width: 300, height: 400), for: .mediaBox)
+            pdf.insert(page, at: index)
+            let entry = PDFOutline()
+            entry.label = "Chapter \(index + 1)"
+            entry.destination = PDFDestination(page: page, at: CGPoint(x: 0, y: 400))
+            root.insertChild(entry, at: index)
+        }
+        pdf.outlineRoot = root
+        let state = ReaderState(recordsHistory: false)
+        state.document = try nativePDFReadingFixture(pdf)
+        state.flow = "paged"; state.spread = false; state.showContents = true
+        let window = NSWindow(contentRect: CGRect(x: -3000, y: -3000, width: 800, height: 600),
+            styleMask: .titled, backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = NSHostingView(rootView: ReaderView(state: state))
+        window.orderBack(nil)
+        defer { state.windowClosed(); window.contentView = nil; window.close() }
+
+        try await waitForReaderFeedback {
+            window.contentView?.layoutSubtreeIfNeeded()
+            return state.contentsFocusView?.numberOfRows == 8 && state.selectedContents == 0
+        }
+        let tree = try XCTUnwrap(state.contentsFocusView)
+        XCTAssertTrue(window.makeFirstResponder(tree))
+        var visited: [Int] = []
+        let observation = state.$page.dropFirst().removeDuplicates().sink { visited.append($0) }
+        for up in [false, false, false, true, false, false] { try arrow(up: up, in: tree) }
+        XCTAssertEqual(tree.selectedRow, 4)
+        try await waitForReaderFeedback { state.page == 4 && !state.hasSidebarNavigation(.contents) }
+        withExtendedLifetime(observation) {}
+        XCTAssertEqual(tree.selectedRow, 4)
+        XCTAssertEqual(state.selectedContents, 4)
+        XCTAssertTrue(visited.allSatisfy { $0 == 1 || $0 == 4 }, "\(visited)")
+        XCTAssertTrue(window.firstResponder === tree)
+        XCTAssertNil(state.error)
+    }
+
+    private func arrow(up: Bool, in view: NSView) throws {
+        let character = up ? "\u{f700}" : "\u{f701}"
+        let window = try XCTUnwrap(view.window)
+        let event = try XCTUnwrap(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [],
+            timestamp: 0, windowNumber: window.windowNumber, context: nil, characters: character,
+            charactersIgnoringModifiers: character, isARepeat: false, keyCode: up ? 126 : 125))
+        view.keyDown(with: event)
     }
 }
 

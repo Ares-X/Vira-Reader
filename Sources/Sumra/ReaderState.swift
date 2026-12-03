@@ -646,13 +646,19 @@ final class ReaderState: ObservableObject {
     private var recordsHistory = true
     private var requestedHistory: Bool?
 
+    enum SidebarNavigation {
+        case contents, thumbnails
+    }
+
     private struct PendingAction {
         var action: ReaderAction
         var completed: (() -> Void)?
         var recordsNavigation = false
+        var sidebar: SidebarNavigation?
     }
     private var pendingActions: [PendingAction] = []
     private var commandCompletion: (() -> Void)?
+    private var commandSidebar: SidebarNavigation?
     private var commandInFlight = false
     private var claimedCommandRevision: Int?
     var commandPositionApplied = false
@@ -948,7 +954,8 @@ extension ReaderState {
         return true
     }
 
-    func send(_ action: ReaderAction, completed: (() -> Void)? = nil, recordsNavigation: Bool = false) {
+    func send(_ action: ReaderAction, completed: (() -> Void)? = nil, recordsNavigation: Bool = false,
+              sidebar: SidebarNavigation? = nil) {
         // Input can queue behind an in-flight command without advancing its
         // revision yet. It still terminates the current raster pinch now.
         switch action {
@@ -991,8 +998,15 @@ extension ReaderState {
         if (reflowable || isText || isBrowser), action == .style, pendingActions.last?.action == .style {
             pendingActions.removeLast()
         }
-        pendingActions.append(.init(action: action, completed: completed, recordsNavigation: recordsNavigation))
+        // Sidebar arrows choose an absolute destination. Keep the active jump
+        // and the latest adjacent destination, preserving other queued input.
+        if let sidebar, pendingActions.last?.sidebar == sidebar { pendingActions.removeLast() }
+        pendingActions.append(.init(action: action, completed: completed, recordsNavigation: recordsNavigation, sidebar: sidebar))
         dispatchCommand()
+    }
+
+    func hasSidebarNavigation(_ sidebar: SidebarNavigation) -> Bool {
+        commandSidebar == sidebar || pendingActions.contains { $0.sidebar == sidebar }
     }
 
     // A publisher resubscription must not execute an in-flight or completed
@@ -1012,6 +1026,7 @@ extension ReaderState {
             let completed = self.commandCompletion
             self.commandCompletion = nil
             self.commandInFlight = false
+            self.commandSidebar = nil
             completed?()
             self.dispatchCommand()
         }
@@ -1024,6 +1039,7 @@ extension ReaderState {
         let next = pendingActions.removeFirst()
         if next.recordsNavigation { recordNavigation() }
         commandCompletion = next.completed
+        commandSidebar = next.sidebar
         command = .init(revision: command.revision &+ 1, action: next.action)
     }
 
@@ -1156,7 +1172,7 @@ extension ReaderState {
         historyIndex = history.count
     }
 
-    func navigate(_ action: ReaderAction, completed: (() -> Void)? = nil) {
+    func navigate(_ action: ReaderAction, sidebar: SidebarNavigation? = nil, completed: (() -> Void)? = nil) {
         var recordsNavigation = true
         if case .href(let target) = action {
             if searchResults.contains(where: { $0.target == target }) {
@@ -1166,7 +1182,7 @@ extension ReaderState {
                 recordsNavigation = false
             }
         }
-        send(action, completed: completed, recordsNavigation: recordsNavigation)
+        send(action, completed: completed, recordsNavigation: recordsNavigation, sidebar: sidebar)
     }
 
     func linkPosition(_ destination: ReadingPosition) -> ReadingPosition {
@@ -2539,6 +2555,7 @@ private extension ReaderState {
         command = ReaderCommand(revision: command.revision)
         pendingActions = []
         commandCompletion = nil
+        commandSidebar = nil
         commandInFlight = false
         browserTemporary = nil; selectionScreenBounds = nil; nativePDFSignatureSelection = nil; nativePDFInverseSearchPosition = nil; nativePDFCursorPosition = nil
         readerScrollView = nil
