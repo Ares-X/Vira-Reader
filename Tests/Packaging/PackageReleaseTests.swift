@@ -129,14 +129,14 @@ func packagingTests() throws {
     let metadata: [String: Any] = ["identifier": "fixture.app"]
     var build: [String: Any] = ["build_exit": 0, "source_inputs_sha256": try digest(sourcePath), "final_source_inputs_sha256": try digest(sourcePath), "bundle": snapshot, "metadata": metadata]
     try writeJSON(build, to: buildPath)
-    let result = try validateFrozenReceipts(sourcePath, buildPath, source, snapshot, metadata)
+    let result = try frozenReceipts(sourcePath, buildPath, source, snapshot, metadata)
     try expect(result["source_build_match"] as? String == "matches_frozen_build_receipt", "matching frozen receipts")
     try expect(result["source_receipt_sha256"] as? String == digest(sourcePath), "source receipt digest")
     try expect(result["build_receipt_sha256"] as? String == digest(buildPath), "build receipt digest")
     try expect((result["claim_limit"] as! String).contains("not reproducibility"), "receipt claim scope")
     source.removeValue(forKey: "status"); source.removeValue(forKey: "redistribution_audit"); try writeJSON(source, to: sourcePath)
     build["source_inputs_sha256"] = try digest(sourcePath); build["final_source_inputs_sha256"] = try digest(sourcePath); try writeJSON(build, to: buildPath)
-    _ = try validateFrozenReceipts(sourcePath, buildPath, source, snapshot, metadata); checks += 1
+    _ = try frozenReceipts(sourcePath, buildPath, source, snapshot, metadata); checks += 1
     let signedApp = temporary.appendingPathComponent("Signed.app"), signedExecutable = signedApp.appendingPathComponent("Contents/MacOS/Sumra")
     try fm.createDirectory(at: signedExecutable.deletingLastPathComponent(), withIntermediateDirectories: true)
     try fm.copyItem(at: URL(fileURLWithPath: "/usr/bin/true"), to: signedExecutable)
@@ -144,30 +144,31 @@ func packagingTests() throws {
     try PropertyListSerialization.data(fromPropertyList: info, format: .xml, options: 0).write(to: signedApp.appendingPathComponent("Contents/Info.plist"))
     _ = try run(["codesign", "--force", "--sign", "-", signedApp.path])
     let recordedPath = temporary.appendingPathComponent("recorded-build.json")
-    try recordBuild(recordedPath, sourcePath, source, signedApp)
+    let (signedBundle, signedMetadata) = try verifiedApp(signedApp)
+    let attached = try frozenReceipts(sourcePath, recordedPath, source, signedBundle, signedMetadata, recordingBuild: true)
     let recorded = try json(recordedPath)
     try expect(recorded["project_revision"] as? String == "abc123" && recorded["build_exit"] as? Int == 0 && recorded["recorded_at"] as? String != nil, "recorded successful build and revision")
     try expect(recorded["source_inputs_sha256"] as? String == digest(sourcePath) && recorded["final_source_inputs_sha256"] as? String == digest(sourcePath), "recorded build binds frozen source")
-    _ = try validateFrozenReceipts(sourcePath, recordedPath, source, try appInventory(signedApp), try appMetadata(signedApp)); checks += 1
+    let reused = try frozenReceipts(sourcePath, recordedPath, source, signedBundle, signedMetadata)
+    try expect(equal(attached, reused), "recorded provenance matches separately verified receipt")
     var changedSource = source; changedSource["files"] = ["run.sh": ["sha256": String(repeating: "0", count: 64)]]
     let rejectedRecord = temporary.appendingPathComponent("rejected-build.json")
-    try rejected("recording changed source") { try recordBuild(rejectedRecord, sourcePath, changedSource, signedApp) }
+    try rejected("recording changed source") { _ = try frozenReceipts(sourcePath, rejectedRecord, changedSource, signedBundle, signedMetadata, recordingBuild: true) }
     try expect(!fm.fileExists(atPath: rejectedRecord.path), "changed source creates no build receipt")
     try Data("changed".utf8).write(to: signedExecutable)
-    try rejected("recording invalid app signature") { try recordBuild(rejectedRecord, sourcePath, source, signedApp) }
-    try expect(!fm.fileExists(atPath: rejectedRecord.path), "invalid signature creates no build receipt")
-    try rejected("changed source receipt") { _ = try validateFrozenReceipts(sourcePath, buildPath, changedSource, snapshot, metadata) }
+    try rejected("invalid app signature") { _ = try verifiedApp(signedApp) }
+    try rejected("changed source receipt") { _ = try frozenReceipts(sourcePath, buildPath, changedSource, snapshot, metadata) }
     try Data("changed".utf8).write(to: executable)
-    try rejected("changed app bytes") { _ = try validateFrozenReceipts(sourcePath, buildPath, source, try appInventory(app), metadata) }
+    try rejected("changed app bytes") { _ = try frozenReceipts(sourcePath, buildPath, source, try appInventory(app), metadata) }
     try entries[0].data.write(to: executable)
     try fm.removeItem(at: app.appendingPathComponent("Contents/Current")); try fm.createSymbolicLink(atPath: app.appendingPathComponent("Contents/Current").path, withDestinationPath: "Missing")
-    try rejected("changed app link") { _ = try validateFrozenReceipts(sourcePath, buildPath, source, try appInventory(app), metadata) }
+    try rejected("changed app link") { _ = try frozenReceipts(sourcePath, buildPath, source, try appInventory(app), metadata) }
     build["source_inputs_sha256"] = "wrong"; try writeJSON(build, to: buildPath)
-    try rejected("unbound receipt") { _ = try validateFrozenReceipts(sourcePath, buildPath, source, snapshot, metadata) }
+    try rejected("unbound receipt") { _ = try frozenReceipts(sourcePath, buildPath, source, snapshot, metadata) }
     build["source_inputs_sha256"] = try digest(sourcePath); build["build_exit"] = 1; try writeJSON(build, to: buildPath)
-    try rejected("failed build receipt") { _ = try validateFrozenReceipts(sourcePath, buildPath, source, snapshot, metadata) }
+    try rejected("failed build receipt") { _ = try frozenReceipts(sourcePath, buildPath, source, snapshot, metadata) }
     build["build_exit"] = 0; try writeJSON(build, to: buildPath)
-    try rejected("changed metadata receipt") { _ = try validateFrozenReceipts(sourcePath, buildPath, source, snapshot, ["identifier": "changed"]) }
+    try rejected("changed metadata receipt") { _ = try frozenReceipts(sourcePath, buildPath, source, snapshot, ["identifier": "changed"]) }
     print("Packaging behavior checks passed: \(checks)")
 }
 do { try packagingTests() } catch { fputs("\(error)\n", stderr); exit(1) }

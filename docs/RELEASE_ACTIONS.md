@@ -83,8 +83,10 @@ the signed extensions through Finder before promoting a candidate.
    affected local checks and commit the source, workflow and release notes.
 2. Dispatch **Vira Reader release** with `mode=candidate`, the full `source_revision`
    and `version`. It stages `vira-reader-candidate/vVERSION-SHA` as a draft Release.
-   The build freezes prepared source inputs and records the verified signed
-   bundle before packaging the app, source, provenance, checksums and appcast.
+   The build freezes prepared source inputs. After the build, one packaging
+   invocation checks those inputs and the signed bundle, records the build
+   receipt and checks both archives against the same inventories. It writes
+   provenance and checksums, then the workflow generates the appcast.
 3. Download the draft's files. Verify `SHA256SUMS`, the existing certificate,
    version, architecture and source correspondence. Open this exact app and
    exercise the changed original-book workflows. Retain the actual observations.
