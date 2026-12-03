@@ -5,6 +5,16 @@
         <link>https://github.com/Ares-X/Vira-Reader/releases</link>
         <description>Vira Reader updates</description>
         <item>
+            <title>0.2.57</title>
+            <pubDate>Thu, 03 Dec 2026 10:16:02 +0000</pubDate>
+            <link>https://github.com/Ares-X/Vira-Reader/releases</link>
+            <sparkle:version>60</sparkle:version>
+            <sparkle:shortVersionString>0.2.57</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
+            <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
+            <enclosure url="https://github.com/Ares-X/Vira-Reader/releases/download/v0.2.57/Vira-Reader-0.2.57-macOS-arm64.zip" length="20577108" type="application/octet-stream" sparkle:edSignature="CMh0oxS/ejiD6+YZrqIJeFM4sFn7DKOBPS8CHd8vWRqegRK5R3kic2oYthdaxtGiHLrgqapqb7JbxjONLA1AAw=="/>
+        </item>
+        <item>
             <title>0.2.56</title>
             <pubDate>Thu, 03 Dec 2026 05:42:04 +0000</pubDate>
             <link>https://github.com/Ares-X/Vira-Reader/releases</link>
@@ -23,16 +33,6 @@
             <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
             <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
             <enclosure url="https://github.com/Ares-X/Vira-Reader/releases/download/v0.2.55/Vira-Reader-0.2.55-macOS-arm64.zip" length="20569254" type="application/octet-stream" sparkle:edSignature="s1etMLmrMP1t1+Ki7qqEF+KcYQT1H5E4tn5Zla/lZq13XKplVHmCzwiUXFcnmSNUKw6hxfsErEu9rKIrMClhDw=="/>
-        </item>
-        <item>
-            <title>0.2.54</title>
-            <pubDate>Sun, 22 Nov 2026 05:07:20 +0000</pubDate>
-            <link>https://github.com/Ares-X/Vira-Reader/releases</link>
-            <sparkle:version>57</sparkle:version>
-            <sparkle:shortVersionString>0.2.54</sparkle:shortVersionString>
-            <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
-            <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
-            <enclosure url="https://github.com/Ares-X/Vira-Reader/releases/download/v0.2.54/Vira-Reader-0.2.54-macOS-arm64.zip" length="20530002" type="application/octet-stream" sparkle:edSignature="L4nwviM1AAUEEzYeQc32lP04SS+6To/eZ9d1WAUIJJ6QOqj7ovXKOVyhbaJ7MTmnGCqwScqYT71v17F02NlRBQ=="/>
         </item>
     </channel>
 </rss>
