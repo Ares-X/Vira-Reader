@@ -1,0 +1,62 @@
+:root {
+  --paper: #fdf9f2;
+  --ink: #171411;
+  --accent: #b53819;
+  --line: #b7ada1;
+  background: var(--paper);
+  color: var(--ink);
+  font: clamp(17px,1.56vw,22px)/1.45 Georgia, 'Times New Roman', serif;
+}
+:lang(zh-CN) { font-family: 'Songti SC', 'Noto Serif CJK SC', serif }
+* { box-sizing: border-box }
+body { margin: auto; width: min(92%, 1340px); min-height: 100svh; display: flex; flex-direction: column }
+header, nav, footer, .brand, .modes, .download { display: flex; align-items: center; gap: 1em }
+header { padding: .8rem 0; border-bottom: 1px solid var(--line); justify-content: space-between }
+.brand { font: bold 1.55rem system-ui; letter-spacing: -.045em; gap: .4em }
+.brand img { width: 2em }
+nav { gap: 2em }
+button, a { color: inherit; cursor: pointer; font: inherit; background: none; padding: 0; border: none; text-decoration: none }
+button:hover, a:hover, dialog a { color: var(--accent); text-decoration: underline; text-underline-offset: .22em }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 5px }
+main { flex: 1; display: grid; grid-template-columns: 42% 56%; gap: 2%; align-items: center; padding: 2rem .5rem }
+h1 { font: 400 min(7.8vw,113px)/1 'Times New Roman', serif; letter-spacing: -.04em; margin: 0 }
+h1 em { color: var(--accent); display: block; letter-spacing: -.035em }
+h1:lang(zh-CN) { font-size: min(6.5vw,94px); line-height: 1.22; letter-spacing: .01em }
+main p { text-wrap: balance; max-width: 18em; font-size: clamp(20px,2.15vw,32px); margin: 1.6em 0 }
+.download { background: var(--ink); color: white; width: fit-content; gap: .65em; font: 600 clamp(18px,2.12vw,31px) system-ui; border-radius: .58em; padding: .75em 1.3em }
+.download:hover { background: var(--accent); color: white; text-decoration: none }
+small { display: block; margin-top: .8em; font-size: .94rem }
+figure { margin: 0 }
+.stage { display: grid; place-items: center; aspect-ratio: 1; border-radius: 50%; background: #f3b590 }
+.stage img { width: 98%; border-radius: 2% / 3%; box-shadow: 0 18px 34px #40230d47, 0 0 1px #553a24 }
+.modes, footer { justify-content: center; font-size: .94rem; gap: 1.3em }
+.modes { margin-top: .8em }
+.modes button { border-bottom: 2px solid transparent; padding: .25em .35em }
+.modes [aria-pressed=true] { border-color: currentColor }
+footer { border-top: 1px solid var(--line); padding: 1.2rem 0; font-size: .86rem }
+dialog { background: var(--paper); color: inherit; padding: 1.6em; width: min(92%, 31em); border: none; border-radius: 14px }
+dialog::backdrop { background: #281a1270 }
+dialog button { float: right; font-size: 1.6em; line-height: 1 }
+h2 { font-weight: normal; margin: 0 0 .6em }
+dialog p { margin: .8em 0 0 }
+@media(min-width: 851px) and (min-aspect-ratio: 3/2) {
+  main { padding-block: 1rem }
+  .stage { aspect-ratio: 1.22; background: radial-gradient(circle closest-side, #f3b590 99.7%, transparent 100%); border-radius: 0 }
+  main p { margin-block: 1.1em }
+  footer { padding: .8rem 0 }
+}
+@media(max-width: 850px) {
+  nav { gap: 1em }
+  main { grid-template-columns: 1fr; gap: 1.5rem; text-align: center; padding: 1.8rem 0 1.4rem }
+  h1 { font-size: min(15vw,90px) }
+  h1:lang(zh-CN) { font-size: min(12vw,72px) }
+  main p { margin: .95em auto }
+  .download { margin: auto }
+  figure { width: min(100%, 550px); margin: auto }
+  footer { gap: .7em }
+}
+@media(max-width: 600px) {
+  header { flex-direction: column; gap: .6rem }
+  nav { width: 100%; justify-content: space-around; gap: .4em; font-size: .92rem }
+  .modes, footer { gap: .6em; font-size: .85rem }
+}

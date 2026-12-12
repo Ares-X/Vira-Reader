@@ -1,31 +1,14 @@
-<p align="center">
-  <img src="docs/images/vira-reader-icon.png" width="88" height="88" alt="">
-</p>
+<p align="center"><a href="README.md">English</a> &nbsp; · &nbsp; <strong>简体中文</strong> &nbsp; · &nbsp; <a href="README.zh-TW.md">繁體中文</a> &nbsp; · &nbsp; <a href="README.ja.md">日本語</a></p>
 
-<h1 align="center">Vira Reader</h1>
+<a href="https://ares-x.github.io/Vira-Reader/?lang=zh"><img src="docs/images/vira-cover.png" width="100%" alt="Vira Reader · macOS 13+ · Apple silicon"></a>
 
-<p align="center"><strong>原生 macOS 阅读器，轻松阅读电子书、漫画、PDF、图片和 Markdown。</strong></p>
-
-<p align="center">macOS 13 或更高版本 · Apple 芯片 · 免费开源</p>
+<p align="center"><strong>在 Mac 上阅读电子书、漫画、PDF、图片和 Markdown。原生应用，免费开源。</strong></p>
 
 <p align="center">
-  <a href="https://github.com/Ares-X/Vira-Reader/releases/latest"><strong>下载 Mac 版</strong></a>
-  · <a href="#支持的格式">支持格式</a>
-  · <a href="https://github.com/Ares-X/Vira-Reader/releases">版本说明</a>
-</p>
-
-<p align="center">
-  <a href="README.md">English</a>
-  · <strong>简体中文</strong>
-  · <a href="README.zh-TW.md">繁體中文</a>
-  · <a href="README.ja.md">日本語</a>
-</p>
-
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/images/reader-dark.png">
-    <img src="docs/images/reader-light.png" width="850" alt="Vira Reader 中的 Markdown 阅读界面，左侧为目录">
-  </picture>
+  <a href="https://github.com/Ares-X/Vira-Reader/releases/latest"><strong>↓ 下载 Mac 版</strong></a>
+  &nbsp; · &nbsp; <a href="https://ares-x.github.io/Vira-Reader/?lang=zh">官网</a>
+  &nbsp; · &nbsp; <a href="#支持的格式">支持的格式</a>
+  &nbsp; · &nbsp; <a href="https://github.com/Ares-X/Vira-Reader/releases">版本说明</a>
 </p>
 
 ## 安装与开始阅读
@@ -38,18 +21,26 @@
 
 选择「帮助 → 检查更新…」，即可通过 Sparkle 获取新版，也可在设置中启用自动检查。发行页提供 SHA-256 校验值和对应源码。
 
-## 专注阅读
+## 阅读与批注
 
-- **从 Finder 打开，接着上次读。** 支持原生窗口和标签页，可快速找到最近文件和已保存的阅读位置。
-- **按习惯调整版面。** 支持单页、连续滚动和双页阅读，提供五种内置主题与自定义配色。重排文档可调整字体、行距和边距。
-- **找段落、跳章节。** 使用全文搜索、目录、缩略图和书签。漫画压缩包可按文件夹层级浏览，EPUB 和漫画支持在 Finder 中快速查看。
-- **在阅读器里处理 PDF。** 选择「启用编辑」后，即可填写表单、添加注释、提取或合并页面，并保存修改。「存储副本」保留可编辑的表单和注释。「导出 PDF」生成静态副本。
-- **朗读、打印或导出。** 使用 macOS 系统语音朗读正文或选区，也可通过系统打印面板打印。可用操作取决于文件格式与权限。
+<table>
+  <tr><th align="left" width="160">继续上次阅读</th><td>支持原生窗口和标签页，可快速找到最近文件和已保存的阅读位置。</td></tr>
+  <tr><th align="left" width="160">调整版面</th><td>支持单页、连续滚动和双页阅读，提供五种内置主题与自定义配色。重排文档可调整字体、行距和边距。</td></tr>
+  <tr><th align="left" width="160">查找段落</th><td>使用全文搜索、目录、缩略图和书签。漫画压缩包可按文件夹层级浏览，EPUB 和漫画支持在 Finder 中快速查看。</td></tr>
+  <tr><th align="left" width="160">编辑 PDF</th><td>选择「启用编辑」后，即可填写表单、添加注释、提取或合并页面，并保存修改。「存储副本」保留可编辑的表单和注释。「导出 PDF」生成静态副本。</td></tr>
+  <tr><th align="left" width="160">朗读与打印</th><td>使用 macOS 系统语音朗读正文或选区，也可通过系统打印面板打印。可用操作取决于文件格式与权限。</td></tr>
+  <tr><th align="left" width="160">文档问答</th><td>可选用已配置的 AI 命令行工具提问。文档正文可能会发送给所选服务商。</td></tr>
+</table>
 
 [阅读控件与快捷键](docs/READER_CONTROLS.md) · [SyncTeX 集成](docs/SYNCTEX.md) · [Markdown 示例文档](docs/demos/Reading-Notes.md)
 
 <details>
-<summary>阅读主题与最近文档</summary>
+<summary>阅读界面与主题</summary>
+
+<picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/reader-dark.png">
+    <img src="docs/images/reader-light.png" width="850" alt="Vira Reader 中的 Markdown 阅读界面，左侧为目录">
+  </picture>
 
 ![五种内置阅读主题](docs/images/themes.png)
 
@@ -72,7 +63,8 @@
 
 [格式与引擎支持范围](docs/SUMATRA_ENGINE_PARITY.md) · [Markdown 渲染](docs/MARKDOWN_RENDERER_DECISION.md) · [扫描 PDF 显示](docs/SCANNED_PDF_DISPLAY.md)
 
-## 从源码构建
+<details>
+<summary><strong>从源码构建</strong></summary>
 
 需要 macOS、Apple Swift 工具链、macOS SDK 和 CMake。首次构建会下载固定版本的原生依赖和 Sparkle。
 
@@ -84,6 +76,8 @@ open "dist/Vira Reader.app"
 ```
 
 运行 `./scripts/run-dev.sh` 可构建并启动开发版。本地构建使用临时签名。[本地检查](scripts/check-source.sh) · [发布流程](docs/RELEASE_ACTIONS.md)
+
+</details>
 
 ## 参与贡献与翻译
 

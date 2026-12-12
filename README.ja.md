@@ -1,33 +1,14 @@
-<p align="center">
-  <img src="docs/images/vira-reader-icon.png" width="88" height="88" alt="">
-</p>
+<p align="center"><a href="README.md">English</a> &nbsp; · &nbsp; <a href="README.zh-CN.md">简体中文</a> &nbsp; · &nbsp; <a href="README.zh-TW.md">繁體中文</a> &nbsp; · &nbsp; <strong>日本語</strong></p>
 
-<h1 align="center">Vira Reader</h1>
+<a href="https://ares-x.github.io/Vira-Reader/"><img src="docs/images/vira-cover.png" width="100%" alt="Vira Reader · macOS 13+ · Apple silicon"></a>
 
-<p align="center">
-  <strong>電子書籍、コミック、PDF、画像、Markdown を読める軽量な Mac ネイティブリーダー。</strong>
-</p>
-
-<p align="center">macOS 13 以降 · Apple シリコン · 無料・オープンソース</p>
+<p align="center"><strong>電子書籍、コミック、PDF、画像、Markdown を読める、無料でオープンソースの Mac アプリです。</strong></p>
 
 <p align="center">
-  <a href="https://github.com/Ares-X/Vira-Reader/releases/latest"><strong>Mac 版をダウンロード</strong></a> ·
-  <a href="#対応形式">対応形式</a> ·
-  <a href="https://github.com/Ares-X/Vira-Reader/releases">リリースノート</a>
-</p>
-
-<p align="center">
-  <a href="README.md">English</a> ·
-  <a href="README.zh-CN.md">简体中文</a> ·
-  <a href="README.zh-TW.md">繁體中文</a> ·
-  <strong>日本語</strong>
-</p>
-
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/images/reader-dark.png">
-    <img src="docs/images/reader-light.png" width="850" alt="Vira Reader で Markdown の読書メモと目次を並べて表示">
-  </picture>
+  <a href="https://github.com/Ares-X/Vira-Reader/releases/latest"><strong>↓ Mac 版をダウンロード</strong></a>
+  &nbsp; · &nbsp; <a href="https://ares-x.github.io/Vira-Reader/">公式サイト</a>
+  &nbsp; · &nbsp; <a href="#対応形式">対応形式</a>
+  &nbsp; · &nbsp; <a href="https://github.com/Ares-X/Vira-Reader/releases">リリースノート</a>
 </p>
 
 ## インストールして読書を始める
@@ -40,18 +21,26 @@
 
 **Help → 更新を確認…** から Sparkle で更新できます。設定で自動確認も有効にできます。リリースページには SHA-256 チェックサムと対応するソースコードを掲載しています。
 
-## 読書のための機能
+## 読書と注釈
 
-- **Finder から開いて、続きから読む。** Mac 標準のウィンドウやタブを使い、最近使った書類や保存された読書位置に戻れます。
-- **読みやすいレイアウトを選ぶ。** 1 ページ、連続スクロール、見開き表示を切り替えられます。5 種類の組み込みテーマやカスタム配色を使えます。リフロー型の文書ではフォント、行間、余白も調整できます。
-- **検索して、読みたい章へ移動する。** 全文検索、目次、サムネイル、ブックマークを使えます。コミックアーカイブをフォルダ階層からたどり、EPUB やコミックを Finder のクイックルックでプレビューできます。
-- **PDF のフォームと注釈。** フォーム入力や注釈の編集、ページの抽出・結合ができます。編集するには **Enable Editing** を選びます。**コピーを保存…** は編集可能なフォームと注釈を保持します。**PDFを書き出す…** は閲覧用の静的なコピーを作ります。
-- **読み上げ、印刷、書き出し。** システム音声による読み上げ、macOS の印刷パネルからの印刷、PDF への書き出しに対応します。利用できる操作はファイル形式や文書の権限によって異なります。
+<table>
+  <tr><th align="left" width="160">読書の再開</th><td>Mac 標準のウィンドウやタブを使い、最近使った書類や保存された読書位置に戻れます。</td></tr>
+  <tr><th align="left" width="160">ページ設定</th><td>1 ページ、連続スクロール、見開き表示を切り替えられます。5 種類の組み込みテーマやカスタム配色を使えます。リフロー型の文書ではフォント、行間、余白も調整できます。</td></tr>
+  <tr><th align="left" width="160">本文の検索</th><td>全文検索、目次、サムネイル、ブックマークを使えます。コミックアーカイブをフォルダ階層からたどり、EPUB やコミックを Finder のクイックルックでプレビューできます。</td></tr>
+  <tr><th align="left" width="160">PDF の編集</th><td>フォーム入力や注釈の編集、ページの抽出・結合ができます。編集するには <strong>Enable Editing</strong> を選びます。<strong>コピーを保存…</strong> は編集可能なフォームと注釈を保持します。<strong>PDFを書き出す…</strong> は閲覧用の静的なコピーを作ります。</td></tr>
+  <tr><th align="left" width="160">読み上げと印刷</th><td>システム音声による読み上げ、macOS の印刷パネルからの印刷、PDF への書き出しに対応します。利用できる操作はファイル形式や文書の権限によって異なります。</td></tr>
+  <tr><th align="left" width="160">文書への質問</th><td>設定済みの AI コマンドラインツールを使って質問できます。選択したサービスに文書の本文が送信される場合があります。</td></tr>
+</table>
 
 [読書操作とショートカット](docs/READER_CONTROLS.md) · [SyncTeX 連携](docs/SYNCTEX.md) · [Markdown サンプル文書](docs/demos/Reading-Notes.md)
 
 <details>
-<summary>読書テーマと最近使った書類</summary>
+<summary>閲覧画面とテーマ</summary>
+
+<picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/reader-dark.png">
+    <img src="docs/images/reader-light.png" width="850" alt="Vira Reader で Markdown の読書メモと目次を並べて表示">
+  </picture>
 
 ![Vira Reader の 5 種類の組み込み読書テーマ](docs/images/themes.png)
 
@@ -74,7 +63,8 @@
 
 [形式とエンジンの対応状況](docs/SUMATRA_ENGINE_PARITY.md) · [Markdown の描画](docs/MARKDOWN_RENDERER_DECISION.md) · [スキャン PDF の表示](docs/SCANNED_PDF_DISPLAY.md)
 
-## ソースからビルド
+<details>
+<summary><strong>ソースからビルド</strong></summary>
 
 macOS、Apple Swift ツールチェーンと macOS SDK、CMake が必要です。初回ビルドでは、バージョンを固定した依存ライブラリと Sparkle をダウンロードします。
 
@@ -86,6 +76,8 @@ open "dist/Vira Reader.app"
 ```
 
 `./scripts/run-dev.sh` で開発版をビルドして起動できます。ローカルビルドにはアドホック署名を使用します。[ローカルチェック](scripts/check-source.sh) · [リリース手順](docs/RELEASE_ACTIONS.md)
+
+</details>
 
 ## 貢献と翻訳
 
