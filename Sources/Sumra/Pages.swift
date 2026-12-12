@@ -1736,12 +1736,11 @@ actor Pages {
             var result = [Int: RasterSelection]()
             for page in lower...upper {
                 try Task.checkCancellation()
-                let bounds = try document.bounds(page)
-                let a = page == lower ? (first <= last ? start : end) ?? bounds.origin : bounds.origin
-                let b = page == upper ? (first <= last ? end : start) ?? CGPoint(x: bounds.maxX, y: bounds.maxY) : CGPoint(x: bounds.maxX, y: bounds.maxY)
+                let a = page == lower ? (first <= last ? start : end) : nil
+                let b = page == upper ? (first <= last ? end : start) : nil
                 let selected = try document.native?.selection(page, from: a, to: b, mode: lower == upper ? mode : 0, cancellation: cancellation) ?? RasterSelection(text: "", rects: [])
                 if start == nil, end == nil, selected.text.isEmpty {
-                    result[page] = .init(text: "", rects: [bounds.raster])
+                    result[page] = .init(text: "", rects: [try document.bounds(page).raster])
                 } else { result[page] = selected }
             }
             return result

@@ -8,7 +8,6 @@ enum ReaderAIProvider: String, CaseIterable, Identifiable, Sendable {
     case codex = "Codex", claude = "Claude", grok = "Grok Build", antigravity = "AntiGravity"
     var id: String { rawValue }
     var executableName: String { self == .grok ? "grok" : self == .antigravity ? "agy" : rawValue.lowercased() }
-    var usesStdin: Bool { self == .codex || self == .claude }
     var completesBeforeEOF: Bool { self != .codex }
 
     // Command and response shapes translated from Sumatra 012d997f,
@@ -28,7 +27,7 @@ enum ReaderAIProvider: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
-    func arguments(directory: URL, disabledMCP: String? = nil, input: String = "", model: String = "", effort: String = "medium", sessionID: String? = nil) -> [String] {
+    func arguments(directory: URL, disabledMCP: String? = nil, model: String = "", effort: String = "medium", sessionID: String? = nil) -> [String] {
         let effort = efforts.contains(effort) ? effort : "medium"
         switch self {
         case .codex:
@@ -59,13 +58,12 @@ enum ReaderAIProvider: String, CaseIterable, Identifiable, Sendable {
                 + (model.isEmpty ? [] : ["--model", model])
                 + (sessionID.map { ["--resume", $0] } ?? [])
         case .grok:
-            // Direct translation of AIGrokBuild.cpp's new-session invocation.
-            return ["-p", input, "--cwd", directory.path, "--output-format", "streaming-json", "--model", model.isEmpty ? "grok-4.5" : model, "--effort", effort, "--rules", ReaderAIRequest.instructions]
+            // Grok only reads the pipe when explicitly asked to open it as a file.
+            return ["--prompt-file", "/dev/stdin", "--cwd", directory.path, "--output-format", "streaming-json", "--model", model.isEmpty ? "grok-4.5" : model, "--effort", effort, "--rules", ReaderAIRequest.instructions]
                 + (sessionID.map { ["-r", $0] } ?? [])
         case .antigravity:
-            // agy ignores flags after -p: the prompt must be last (upstream).
-            return ["--model", model.isEmpty ? "gemini-3.8-flash-medium" : model, "--effort", effort, "--output-format", "stream-json"]
-                + (sessionID.map { ["--conversation", $0] } ?? []) + ["-p", input]
+            return ["--model", model.isEmpty ? "gemini-3.8-flash-medium" : model, "--effort", effort, "--input-format", "stream-json", "--output-format", "stream-json"]
+                + (sessionID.map { ["--conversation", $0] } ?? [])
         }
     }
 
@@ -403,7 +401,9 @@ struct ReaderAIStream {
             if type == "init" { sessionID = object["conversation_id"] as? String }
             if type == "step_update", step["step_type"] as? String == "agent_response", let value = step["text_delta"] as? String { text += value }
             else if type == "result" {
-                if object["status"] as? String == "ERROR" { throw ReadError(object["error"] as? String ?? "AntiGravity request failed.") }
+                let result = object["result"] as? [String: Any] ?? object
+                if result["status"] as? String == "ERROR" { throw ReadError(result["error"] as? String ?? "AntiGravity request failed.") }
+                if let response = result["response"] as? String, !response.isEmpty { text = response }
                 finished = true
             }
         }
@@ -636,9 +636,14 @@ enum ReaderAIRunner {
             throw NSError(domain: NSPOSIXErrorDomain, code: Int(errno))
         }
         process.executableURL = executable
-        process.arguments = provider.arguments(directory: directory, disabledMCP: disabledMCP, input: provider.usesStdin ? "" : String(decoding: input, as: UTF8.self), model: UserDefaults.standard.string(forKey: "aiModel:" + provider.id) ?? "", effort: UserDefaults.standard.string(forKey: "aiEffort:" + provider.id) ?? "medium", sessionID: sessionID)
+        let payload: Data
+        if provider == .antigravity {
+            let message = ["content": String(decoding: input, as: UTF8.self)]
+            payload = try JSONSerialization.data(withJSONObject: ["event": "user", "message": message]) + Data("\n".utf8)
+        } else { payload = input }
+        process.arguments = provider.arguments(directory: directory, disabledMCP: disabledMCP, model: UserDefaults.standard.string(forKey: "aiModel:" + provider.id) ?? "", effort: UserDefaults.standard.string(forKey: "aiEffort:" + provider.id) ?? "medium", sessionID: sessionID)
         process.currentDirectoryURL = directory
-        if provider.usesStdin { process.standardInput = stdin } else { process.standardInput = FileHandle.nullDevice }
+        process.standardInput = stdin
         process.standardOutput = stdout
         process.standardError = stderr
         var output = try ReaderAIPipe(stdout.fileHandleForReading)
@@ -651,7 +656,7 @@ enum ReaderAIRunner {
         try? stderr.fileHandleForWriting.close()
         let writer = Task.detached {
             defer { try? stdin.fileHandleForWriting.close() }
-            if provider.usesStdin { try write(input, to: stdin.fileHandleForWriting, process: process, control: control) }
+            try write(payload, to: stdin.fileHandleForWriting, process: process, control: control)
         }
         let errors = Task.detached { try diagnostics(errorPipe, process: process, control: control) }
         defer {

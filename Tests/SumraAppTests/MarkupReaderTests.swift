@@ -290,6 +290,74 @@ final class MarkupReaderTests: XCTestCase {
     }
 
     @MainActor
+    func testStopAndPauseWhileNavigatingToNextSpeechTopic() async throws {
+        for pause in [false, true] {
+            let (state, coordinator, view) = try await reader([
+                "A.html": "<p>First</p>", "B.html": "<p style='padding-left:80px'>Second</p>"
+            ], opened: "A.html")
+            let controller = view.configuration.userContentController, spy = SpeechBridgeSpy(coordinator)
+            controller.removeScriptMessageHandler(forName: "leaf", contentWorld: coordinator.scriptWorld)
+            controller.add(spy, contentWorld: coordinator.scriptWorld, name: "leaf")
+            defer {
+                controller.removeScriptMessageHandler(forName: "leaf", contentWorld: coordinator.scriptWorld)
+                controller.add(coordinator, contentWorld: coordinator.scriptWorld, name: "leaf")
+            }
+            try await wait { state.count == 2 }
+            let clear = ReaderAction.speechHighlight(location: 0, length: 0)
+            state.readText("", page: 0)
+            XCTAssertEqual(state.command.action, clear)
+            coordinator.deliver(state.command, to: view)
+            try await wait { state.command.action == .page(1) }
+            coordinator.deliver(state.command, to: view)
+            if pause { state.pauseReading() } else { state.stopReading() }
+            state.send(.none)
+            try await wait { state.command.action != .page(1) }
+            XCTAssertEqual(view.url?.lastPathComponent, "B.html")
+            if !pause {
+                XCTAssertEqual(state.command.action, clear)
+                coordinator.deliver(state.command, to: view)
+                try await wait { state.command.action == .none }
+            }
+            XCTAssertEqual(state.command.action, .none, "The cancelled continuation must leave unrelated commands intact")
+            XCTAssertEqual(state.speechRequested, pause)
+            XCTAssertEqual(state.speechPaused, pause)
+            XCTAssertFalse(state.speechActive)
+            coordinator.deliver(state.command, to: view)
+
+            if pause {
+                XCTAssertEqual(state.speechPage, 1)
+                state.continueReading()
+                try await wait { state.command.action == .page(1) }
+                coordinator.deliver(state.command, to: view)
+                try await wait { state.command.action == .readNextTopic }
+            } else {
+                state.send(.readAloudFromTop)
+                try await wait { state.command.action == .readAloudFromTop }
+            }
+            let revision = state.command.revision
+            try await completeCurrentCommand(state, coordinator, view)
+            XCTAssertEqual(state.command.action, .none)
+            try await wait { !spy.messages.isEmpty }
+            XCTAssertEqual(spy.messages.count, 1)
+            let reply = try XCTUnwrap(spy.messages.first)
+            let body = try XCTUnwrap(reply.body as? [String: Any])
+            XCTAssertEqual(body["text"] as? String, "Second")
+            XCTAssertEqual(body["page"] as? Int, 1)
+            XCTAssertEqual(body["topicRevision"] as? Int, pause ? revision : nil)
+            if pause {
+                // Deliver the real WebKit reply after a replacement session has started.
+                state.stopReading()
+                state.readText("", page: 0)
+                state.pauseReading()
+                coordinator.userContentController(controller, didReceive: reply)
+                XCTAssertTrue(state.speechPaused)
+                XCTAssertFalse(state.speechActive)
+            }
+            XCTAssertNil(state.error)
+        }
+    }
+
+    @MainActor
     func testSrcdocSpeechReachesTheNativeHandlerThroughTheTrustedTopFrame() async throws {
         let (state, coordinator, view) = try await reader([
             "A.html": "<!doctype html><meta charset='utf-8'><p tabindex='0'>Parent text</p><iframe srcdoc=\"<meta charset='utf-8'><p>A😀<b>中B</b>C</p>\" width='420' height='160'></iframe>"

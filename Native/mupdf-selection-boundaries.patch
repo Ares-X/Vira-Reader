@@ -1,0 +1,21 @@
+--- a/source/fitz/stext-search.c
++++ b/source/fitz/stext-search.c
+@@ -189,6 +189,18 @@
+ 	float closest_vdist = 1e30f;
+ 	float closest_hdist = 1e30f;
+ 	int idx = 0;
++
++	/* Open endpoints denote stream boundaries, independent of page geometry. */
++	if (q.x == -INFINITY)
++		return 0;
++	if (q.x == INFINITY)
++	{
++		for (block = page->first_block; block; block = block->next)
++			if (block->type == FZ_STEXT_BLOCK_TEXT)
++				for (line = block->u.t.first_line; line; line = line->next)
++					idx += line_length(line);
++		return idx;
++	}
+ 
+ 	for (block = page->first_block; block; block = block->next)
+ 	{

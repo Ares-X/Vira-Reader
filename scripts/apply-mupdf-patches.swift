@@ -3,7 +3,7 @@
 import Foundation
 import CryptoKit
 
-let baseSHA256 = "ba67e929a683ccf4608c8f06149fc2bd7ed7cea54162481b6d2b1b5fa7f7809c"
+let baseSHA256 = "0c0f4a331ed3d2ec68b25b8667d27d6e8cc3289f809c6580f827767d569d0a75"
 let fm = FileManager.default
 struct SetupError: Error, CustomStringConvertible { let description: String }
 func digest(_ source: URL, _ paths: [String]) throws -> String {

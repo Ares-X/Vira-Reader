@@ -51,7 +51,7 @@ enum ReaderAction: Equatable {
     case none, print, style, toc, copy, copyImage, selectAll, selectCurrentPage, readAloud, exportPDF, zoomToSelection
     case copySelectionImage, saveSelection, printSelection, searchSelectionWithLens
     case speechHighlight(location: Int, length: Int)
-    case readAloudFromTop, readAloudFromCursor, readAloudSelection
+    case readAloudFromTop, readAloudFromCursor, readAloudSelection, readNextTopic
     case page(Int), progress(Double), href(String), zoom(Double), fit(String), rotate(Int)
     case turnPages(Int, toBottom: Bool = false)
     case find(String, backwards: Bool = false, options: TextSearchOptions? = nil, fromSelection: Bool = false, inResults: Bool = false)
@@ -644,6 +644,7 @@ final class ReaderState: ObservableObject {
     private var speechLocation: PageLocation?
     private var speechNeedsNextPage = false
     private var speechTask: Task<Void, Never>?
+    private(set) var speechTopicRevision: Int?
     private var speechOffset = 0
     private var speechHighlightEnabled = true
     private var autoScrollTimer: Timer?
@@ -1048,7 +1049,9 @@ extension ReaderState {
         if next.recordsNavigation { recordNavigation() }
         commandCompletion = next.completed
         commandSidebar = next.sidebar
-        command = .init(revision: command.revision &+ 1, action: next.action)
+        let revision = command.revision &+ 1
+        if next.action == .readNextTopic { speechTopicRevision = revision }
+        command = .init(revision: revision, action: next.action)
     }
 
     // Published page numbers are a projection of stable chapter locations.
@@ -1360,7 +1363,7 @@ extension ReaderState {
                 try Task.checkCancellation()
                 guard self.document?.id == document.id else { return }
                 if case .browser = document.content, first < count {
-                    send(.page(first)); send(.readAloudFromTop)
+                    send(.page(first)); send(.readNextTopic)
                     return
                 }
                 speechPage = nil
@@ -1376,10 +1379,18 @@ extension ReaderState {
         }
     }
 
+    private func cancelNextSpeechPage() {
+        speechTask?.cancel()
+        speechTask = nil
+        // WebKit may still be navigating, or the text may already be on its way.
+        pendingActions.removeAll { $0.action == .readNextTopic }
+        speechTopicRevision = nil
+    }
+
     func pauseReading(immediately: Bool = false) {
         guard speechRequested, !speechPaused else { return }
         if speechActive { speech?.pauseSpeaking(at: immediately ? .immediateBoundary : .wordBoundary) }
-        else { speechTask?.cancel(); speechTask = nil }
+        else { cancelNextSpeechPage() }
         speechPaused = true
     }
     private func claimSpeech() {
@@ -1410,8 +1421,7 @@ extension ReaderState {
     }
     func stopReading() {
         speechPage = nil; speechLocation = nil; speechNeedsNextPage = false
-        speechTask?.cancel()
-        speechTask = nil
+        cancelNextSpeechPage()
         speech?.delegate = nil
         speech?.stopSpeaking()
         speech = nil

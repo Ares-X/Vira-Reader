@@ -7,6 +7,12 @@ import XCTest
 
 final class NativeCrossPageSearchTests: XCTestCase {
     private func pdf(_ pages: [[String]], in directory: TemporaryDirectory) throws -> URL {
+        try pdf(pages.map { lines in
+            lines.enumerated().map { (20, 200 - $0.offset * 30, $0.element) }
+        }, in: directory)
+    }
+
+    private func pdf(_ pages: [[(Int, Int, String)]], in directory: TemporaryDirectory) throws -> URL {
         let url = directory.url.appendingPathComponent("cross-page.pdf")
         var box = CGRect(x: 0, y: 0, width: 320, height: 240)
         let context = try XCTUnwrap(CGContext(url as CFURL, mediaBox: &box, nil))
@@ -14,14 +20,60 @@ final class NativeCrossPageSearchTests: XCTestCase {
             NSAttributedString.Key(kCTFontAttributeName as String): CTFontCreateWithName("Helvetica" as CFString, 17, nil)]
         for lines in pages {
             context.beginPDFPage(nil)
-            for (line, text) in lines.enumerated() {
-                context.textPosition = CGPoint(x: 20, y: 200 - line * 30)
+            for (x, y, text) in lines {
+                context.textPosition = CGPoint(x: x, y: y)
                 CTLineDraw(CTLineCreateWithAttributedString(NSAttributedString(string: text, attributes: attributes)), context)
             }
             context.endPDFPage()
         }
         context.closePDF()
         return url
+    }
+
+    func testPDFPhraseCanCrossEmptyPagesWithoutStartingOnThem() throws {
+        let directory = try TemporaryDirectory()
+        defer { withExtendedLifetime(directory) {} }
+        let file = try NativeFile(pdf([["alpha"], [], [], ["beta"]], in: directory), engine: .mupdf)
+        let hit = try XCTUnwrap(file.matches("alpha beta", page: 0).first)
+        XCTAssertEqual(hit.fragments?.map(\.page), [0, 3])
+        XCTAssertEqual(try file.matches("alpha beta", page: 0, backwards: true), [hit])
+        for page in 1...2 {
+            XCTAssertTrue(try file.matches("beta", page: page).isEmpty)
+            XCTAssertTrue(try file.matches("beta", page: page, backwards: true).isEmpty)
+        }
+    }
+
+    func testPDFOpenSelectionEndpointsFollowGlyphOrderAcrossColumnsAndPages() async throws {
+        let directory = try TemporaryDirectory()
+        defer { withExtendedLifetime(directory) {} }
+        let layouts: [[(Int, Int, String)]] = [
+            [(20, 200, "FIRST"), (20, 40, "SECOND")],
+            [(20, 200, "LEFT TOP"), (20, 40, "LEFT END"), (170, 200, "RIGHT TOP"), (170, 40, "RIGHT END")],
+            [(20, 40, "BOTTOM"), (20, 200, "TOP")],
+            [(20, 140, "BODY"), (20, 40, "END"), (20, 200, "HEADER")],
+            []
+        ]
+        let pages = try Pages(pdf(layouts, in: directory), format: .pdf)
+        let all = try await pages.selection(from: PageLocation(page: 0), at: nil, to: PageLocation(page: 0), at: nil, all: true)
+        for page in 0..<4 {
+            let current = try await pages.selection(from: page, at: nil, to: page, at: nil)
+            let selected = try XCTUnwrap(current[page])
+            XCTAssertEqual(selected.text.split(separator: "\n").map(String.init), layouts[page].map { $0.2 })
+            XCTAssertEqual(selected.words?.map(\.text).joined(), selected.text)
+            XCTAssertEqual(selected.quads?.count, layouts[page].count)
+            XCTAssertEqual(all[PageLocation(page: page)]?.text, selected.text)
+        }
+        let blank = try XCTUnwrap(all[PageLocation(page: 4)])
+        XCTAssertTrue(blank.text.isEmpty)
+        XCTAssertEqual(blank.bounds, [CGRect(x: 0, y: 0, width: 320, height: 240)])
+
+        let start = CGPoint(x: 19, y: 194), end = CGPoint(x: 100, y: 194)
+        let forward = try await pages.selection(from: 0, at: start, to: 2, at: end)
+        let reverse = try await pages.selection(from: 2, at: end, to: 0, at: start)
+        XCTAssertEqual(forward[0]?.text, "SECOND")
+        XCTAssertEqual(forward[1]?.text, all[PageLocation(page: 1)]?.text)
+        XCTAssertEqual(forward[2]?.text, "BOTTOM")
+        XCTAssertEqual(forward.mapValues(\.text), reverse.mapValues(\.text))
     }
 
     func testPDFPhraseSpansFourPagesWithOneOwnerAndAllHighlights() throws {

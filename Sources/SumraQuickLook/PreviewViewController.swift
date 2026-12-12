@@ -9,6 +9,7 @@ final class PreviewViewController: NSViewController, QLPreviewingController {
     private let previous = NSButton(title: "‹", target: nil, action: nil)
     private let next = NSButton(title: "›", target: nil, action: nil)
     private var book: QuickLookBook?
+    private var preparing: Task<(QuickLookBook, QuickLookBook.Page), Error>?
     private var rendering: Task<Void, Never>?
 
     override func loadView() {
@@ -49,15 +50,22 @@ final class PreviewViewController: NSViewController, QLPreviewingController {
     }
 
     func preparePreviewOfFile(at url: URL) async throws {
-        rendering?.cancel(); rendering = nil
         _ = view
-        book = nil; image.image = nil; label.stringValue = ""; errorLabel.isHidden = true
-        previous.isEnabled = false; next.isEnabled = false
-        let document = try QuickLookBook(url: url)
-        book = document
-        let page = try await document.image(maximum: CGSize(width: 1200, height: 1600))
+        resetPreview()
+        let request = Task.detached(priority: .userInitiated) {
+            let document = try QuickLookBook(url: url)
+            let page = try await document.image(maximum: CGSize(width: 1200, height: 1600))
+            return (document, page)
+        }
+        preparing = request
+        let result = await withTaskCancellationHandler {
+            await request.result
+        } onCancel: { request.cancel() }
+        guard preparing == request else { throw CancellationError() }
+        preparing = nil
         try Task.checkCancellation()
-        guard book === document else { throw CancellationError() }
+        let (document, page) = try result.get()
+        book = document
         display(page)
     }
 
@@ -92,7 +100,14 @@ final class PreviewViewController: NSViewController, QLPreviewingController {
     }
 
     override func viewDidDisappear() {
-        super.viewDidDisappear(); rendering?.cancel(); rendering = nil; book = nil; image.image = nil
+        super.viewDidDisappear()
+        resetPreview()
+    }
+
+    private func resetPreview() {
+        preparing?.cancel(); preparing = nil
+        rendering?.cancel(); rendering = nil
+        book = nil; image.image = nil; label.stringValue = ""; errorLabel.isHidden = true
         previous.isEnabled = false; next.isEnabled = false
     }
 }

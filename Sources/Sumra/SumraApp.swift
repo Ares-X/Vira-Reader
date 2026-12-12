@@ -425,8 +425,10 @@ struct WindowTabs: NSViewRepresentable {
         @objc private func closing(_ notification: Notification) {
             placementComplete = false
             NotificationCenter.default.removeObserver(self, name: NSWindow.didUpdateNotification, object: window)
+            let id = closeGuard?.restorationID
             if let state { ReaderWindows.rememberClosed(state) }
             state?.windowClosed()
+            if let window = notification.object as? NSWindow { ReaderWindows.restorationWindowClosed(window, id: id) }
         }
 
         @objc private func activated(_ notification: Notification) {
@@ -673,7 +675,7 @@ final class ReaderApplicationDelegate: NSResponder, NSApplicationDelegate {
     }
 
     private func keepNativeSession() {
-        _ = ReaderWindows.prepareRestoration([])
+        ReaderWindows.cancelRestorations(containing: startupSceneIDs.union(SumraApp.restoring.map(\.id)))
         SumraApp.restoring = []
     }
 
@@ -1078,10 +1080,27 @@ enum DocumentOpenBehavior: String, CaseIterable, Identifiable {
 enum ReaderWindows {
     fileprivate static var mru: [Int] = []
     fileprivate static var smartOrder: [Int]?
-    private static var restorationPayloads: [WindowPayload] = []
-    private static var restorationWindows: [UUID: NSWindow] = [:]
-    private static weak var restorationSelection: NSWindow?
-    static var isRestoringWindows: Bool { !restorationPayloads.isEmpty }
+    private final class Restoration {
+        var payloads: [WindowPayload]
+        var windows: [UUID: NSWindow] = [:]
+        weak var selection: NSWindow?
+
+        init(_ payloads: [WindowPayload], selecting window: NSWindow?) {
+            self.payloads = payloads
+            selection = window
+        }
+    }
+    private static var restorations: [Restoration] = []
+    private static weak var foregroundRestoration: Restoration?
+    static var isRestoringWindows: Bool { !restorations.isEmpty }
+
+    private static func restoration(for id: UUID) -> Restoration? {
+        restorations.first { batch in batch.payloads.contains { $0.id == id } }
+    }
+    static func cancelRestorations(containing ids: Set<UUID>? = nil) {
+        guard let ids else { restorations.removeAll(); return }
+        restorations.removeAll { batch in batch.payloads.contains { ids.contains($0.id) } }
+    }
     static var isRestoringNativeWindows = false
     private static var nativeRestorationPlacements: [() -> Void] = []
     static func afterNativeRestoration(_ placement: @escaping () -> Void) {
@@ -1095,7 +1114,7 @@ enum ReaderWindows {
         for placement in placements { placement() }
     }
     static func pendingRestoration(for id: UUID) -> WindowPayload? {
-        restorationPayloads.first { $0.id == id }
+        restoration(for: id)?.payloads.first { $0.id == id }
     }
     static var isTerminating = false
     static var states: [ReaderState] { NSApp.windows.compactMap { ($0.delegate as? ReaderCloseGuard)?.state } }
@@ -1252,18 +1271,22 @@ enum ReaderWindows {
     }
 
     static func activated(_ window: NSWindow) {
-        if isRestoringWindows || isRestoringNativeWindows {
-            // Opening each scene can make it key. If the user explicitly
-            // selects a tab while the last scenes attach, keep that choice.
-            if let event = NSApp.currentEvent, event.type == .leftMouseDown,
-               let source = event.window, let group = window.tabGroup, source.tabGroup === group {
-                restorationSelection = window
+        // Scene placement makes windows key incidentally. Defer loading only
+        // the assembling scenes, never an unrelated dormant tab.
+        let owner = window.delegate as? ReaderCloseGuard
+        let pending = owner?.restorationID.flatMap { restoration(for: $0) }
+        if isRestoringWindows, let event = NSApp.currentEvent, event.type == .leftMouseDown,
+           let source = event.window, let group = window.tabGroup, source.tabGroup === group {
+            foregroundRestoration = pending
+            for tab in group.windows {
+                if let id = (tab.delegate as? ReaderCloseGuard)?.restorationID {
+                    restoration(for: id)?.selection = window
+                }
             }
-        } else {
-            if let state = states.first(where: { $0.window === window }) {
-                state.activateRestoredDocument()
-                state.offerFileRelocation()
-            }
+        }
+        if !isRestoringNativeWindows, let owner, pending == nil {
+            owner.state?.activateRestoredDocument()
+            owner.state?.offerFileRelocation()
         }
         guard smartOrder == nil else { return }
         let valid = Set(states.compactMap { $0.window?.windowNumber })
@@ -1326,9 +1349,6 @@ enum ReaderWindows {
     }
 
     static func prepareRestoration(_ payloads: [WindowPayload], selecting selected: NSWindow? = nil) -> [WindowPayload] {
-        restorationPayloads = []
-        restorationWindows = [:]
-        restorationSelection = selected
         guard !payloads.isEmpty else { return [] }
         let activeID = payloads.first(where: { $0.active == true })?.id
             ?? payloads.first(where: { $0.selected == true })?.id ?? payloads[0].id
@@ -1338,7 +1358,9 @@ enum ReaderWindows {
             payload.active = selected == nil && payload.id == activeID
             return payload
         }
-        restorationPayloads = windows
+        let batch = Restoration(windows, selecting: selected)
+        restorations.append(batch)
+        foregroundRestoration = batch
         // Parse the current document first while AppKit assembles its other tabs.
         return windows.filter { $0.id == activeID } + windows.filter { $0.id != activeID }
     }
@@ -1356,7 +1378,8 @@ enum ReaderWindows {
         }
         ReaderWindowDiagnostics.event("tab.add.begin", window: window, request: restorationID,
                                       fields: ["parentNumber": parent.windowNumber])
-        if let restorationID, let index = restorationPayloads.firstIndex(where: { $0.id == restorationID }) {
+        if let restorationID, let restorationPayloads = restoration(for: restorationID)?.payloads,
+           let index = restorationPayloads.firstIndex(where: { $0.id == restorationID }) {
             // An independent native window can have no tab group yet. Add to
             // the actual neighboring window so AppKit creates the group too.
             let following = Set(restorationPayloads.dropFirst(index + 1).map(\.id))
@@ -1390,23 +1413,36 @@ enum ReaderWindows {
 
     static func restoredWindowReady(_ window: NSWindow, payload: WindowPayload) {
         ReaderWindowDiagnostics.event("restoration.window.ready", window: window, request: payload.id)
-        guard restorationPayloads.contains(where: { $0.id == payload.id }) else { return }
-        restorationWindows[payload.id] = window
-        guard restorationWindows.count == restorationPayloads.count else { return }
-        let saved = restorationPayloads, windows = restorationWindows
-        // Incidental key-window changes during assembly must not launch a
-        // background parser. Apply the saved selection once all scenes are ready.
+        guard let batch = restoration(for: payload.id) else { return }
+        batch.windows[payload.id] = window
+        finishRestoration(batch)
+    }
+
+    fileprivate static func restorationWindowClosed(_ window: NSWindow, id: UUID?) {
+        for batch in restorations where batch.selection === window { batch.selection = nil }
+        guard let id, let batch = restoration(for: id) else { return }
+        batch.payloads.removeAll { $0.id == id }
+        batch.windows.removeValue(forKey: id)
+        finishRestoration(batch)
+    }
+
+    private static func finishRestoration(_ batch: Restoration) {
+        let saved = batch.payloads, windows = batch.windows
+        guard windows.count == saved.count else { return }
+        // Applying the saved selection may itself send a key-window event.
         for payload in saved where payload.selected == true {
             if let window = windows[payload.id] { window.tabGroup?.selectedWindow = window }
         }
-        restorationPayloads = []
-        restorationWindows = [:]
-        let selected = restorationSelection
-        restorationSelection = nil
+        restorations.removeAll { $0 === batch }
         let active = saved.first(where: { $0.active == true })
             ?? saved.first(where: { $0.selected == true }) ?? saved.first
-        if let window = selected ?? active.flatMap({ windows[$0.id] }) {
-            selectTab(window)
+        let target = batch.selection ?? active.flatMap { windows[$0.id] }
+        guard let target else { return }
+        // An older batch finishing late must not steal focus from a newer one.
+        if batch === foregroundRestoration { selectTab(target) }
+        else {
+            target.tabGroup?.selectedWindow = target
+            (target.delegate as? ReaderCloseGuard)?.state?.activateRestoredDocument()
         }
     }
     static func rememberClosed(_ state: ReaderState) {
@@ -1418,8 +1454,11 @@ enum ReaderWindows {
     static func saved(_ key: String) -> [WindowPayload] {
         UserDefaults.standard.data(forKey: key).flatMap { try? JSONDecoder().decode([WindowPayload].self, from: $0) } ?? []
     }
+    static func canSave(path: String?, temporary: TemporaryDirectory?, recordsHistory: Bool?) -> Bool {
+        path != nil && temporary == nil && recordsHistory != false
+    }
     static func save(_ windows: [WindowPayload], key: String) {
-        let restorable = windows.filter { $0.path != nil && $0.temporary == nil && $0.recordsHistory != false }
+        let restorable = windows.filter { canSave(path: $0.path, temporary: $0.temporary, recordsHistory: $0.recordsHistory) }
         if let data = try? JSONEncoder().encode(restorable) { UserDefaults.standard.set(data, forKey: key) }
     }
     static func saveSession(_ states: [ReaderState]) {
@@ -2299,11 +2338,23 @@ extension ReaderState {
             }
         }
     }
+    // Menu validation needs only eligibility, not every tab's reading position.
+    var savableTabs: [ReaderState] {
+        guard let window else { return [] }
+        return (window.tabGroup?.windows ?? [window]).compactMap { tab in
+            guard let state = (tab.delegate as? ReaderCloseGuard)?.state,
+                  ReaderWindows.canSave(path: state.document?.url.path ?? state.restoredPayload?.path,
+                                        temporary: state.document?.sourceTemporary,
+                                        recordsHistory: state.recordsDocumentHistory) else { return nil }
+            return state
+        }
+    }
+
     func saveTabGroup() {
         guard let window else { return }
-        let group = (window.tabGroup?.windows ?? [window]).compactMap { tab -> WindowPayload? in
-            guard let state = (tab.delegate as? ReaderCloseGuard)?.state, var payload = ReaderWindows.payload(state) else { return nil }
-            payload.selected = tab === (window.tabGroup?.selectedWindow ?? window)
+        let group = savableTabs.compactMap { state -> WindowPayload? in
+            guard var payload = ReaderWindows.payload(state) else { return nil }
+            payload.selected = state.window === (window.tabGroup?.selectedWindow ?? window)
             payload.active = payload.selected
             return payload
         }

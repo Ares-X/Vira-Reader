@@ -35,7 +35,7 @@ enum NativePDFOutput {
                 password: password, invalidateSignatures: invalidateSignatures)
         case .merge(let others):
             try NativePDFTools.merge(sources: [(snapshot, password)] + others, destination: destination,
-                invalidateSignatures: invalidateSignatures)
+                originalFirstSource: originalSources.first, invalidateSignatures: invalidateSignatures)
         case .transform(let operation):
             try NativePDFTools.transform(source: snapshot, destination: destination, operation: operation,
                 password: password, invalidateSignatures: invalidateSignatures)

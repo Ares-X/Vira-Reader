@@ -1,0 +1,68 @@
+--- a/source/pdf/pdf-clean-file.c
++++ b/source/pdf/pdf-clean-file.c
+@@ -32,5 +32,8 @@
+ 	int n = pdf_array_len(ctx, names_list);
+ 	int i;
+-	char *str = pdf_to_str_buf(ctx, p);
++	const char *str = pdf_is_name(ctx, p) ? pdf_to_name(ctx, p) : pdf_to_str_buf(ctx, p);
++
++	if (pdf_is_dict(ctx, names_list))
++		return pdf_dict_gets(ctx, names_list, str) != NULL;
+ 
+ 	for (i = 0; i < n ; i += 2)
+@@ -111,5 +114,5 @@
+ 		if (pdf_is_array(ctx, d) && !dest_is_valid_page(ctx, pdf_array_get(ctx, d, 0), page_object_nums, page_count))
+ 			return 0;
+-		else if (pdf_is_string(ctx, d) && !string_in_names_list(ctx, d, names_list))
++		else if ((pdf_is_string(ctx, d) || pdf_is_name(ctx, d)) && !string_in_names_list(ctx, d, names_list))
+ 			return 0;
+ 	}
+@@ -118,5 +121,5 @@
+ 	if (p == NULL)
+ 		return 1; /* A name with no dest counts as valid. */
+-	else if (pdf_is_string(ctx, p))
++	else if (pdf_is_string(ctx, p) || pdf_is_name(ctx, p))
+ 		return string_in_names_list(ctx, p, names_list);
+ 	else if (!dest_is_valid_page(ctx, pdf_array_get(ctx, p, 0), page_object_nums, page_count))
+@@ -279,5 +282,7 @@
+ 	oldroot = pdf_dict_get(ctx, pdf_trailer(ctx, doc), PDF_NAME(Root));
+ 	pages = pdf_dict_get(ctx, oldroot, PDF_NAME(Pages));
+-	olddests = pdf_load_name_tree(ctx, doc, PDF_NAME(Dests));
++	int legacy = pdf_is_dict(ctx, pdf_dict_get(ctx, oldroot, PDF_NAME(Dests)));
++	olddests = legacy ? pdf_keep_obj(ctx, pdf_dict_get(ctx, oldroot, PDF_NAME(Dests))) :
++		pdf_load_name_tree(ctx, doc, PDF_NAME(Dests));
+ 	outlines = pdf_dict_get(ctx, oldroot, PDF_NAME(Outlines));
+ 	ocproperties = pdf_dict_get(ctx, oldroot, PDF_NAME(OCProperties));
+@@ -311,4 +316,6 @@
+ 		if (outlines)
+ 			pdf_dict_put(ctx, root, PDF_NAME(Outlines), outlines);
++		if (pdf_dict_get(ctx, oldroot, PDF_NAME(URI)))
++			pdf_dict_put(ctx, root, PDF_NAME(URI), pdf_dict_get(ctx, oldroot, PDF_NAME(URI)));
+ 		if (ocproperties)
+ 			pdf_dict_put(ctx, root, PDF_NAME(OCProperties), ocproperties);
+@@ -344,7 +351,12 @@
+ 			int len = pdf_dict_len(ctx, olddests);
+ 
+-			names = pdf_dict_put_dict(ctx, root, PDF_NAME(Names), 1);
+-			dests = pdf_dict_put_dict(ctx, names, PDF_NAME(Dests), 1);
+-			names_list = pdf_dict_put_array(ctx, dests, PDF_NAME(Names), 32);
++			if (legacy)
++				names_list = pdf_dict_put_dict(ctx, root, PDF_NAME(Dests), len);
++			else
++			{
++				names = pdf_dict_put_dict(ctx, root, PDF_NAME(Names), 1);
++				dests = pdf_dict_put_dict(ctx, names, PDF_NAME(Dests), 1);
++				names_list = pdf_dict_put_array(ctx, dests, PDF_NAME(Names), 32);
++			}
+ 
+ 			for (i = 0; i < len; i++)
+@@ -357,4 +369,9 @@
+ 				if (dest_is_valid_page(ctx, dest, page_object_nums, pagecount))
+ 				{
++					if (legacy)
++					{
++						pdf_dict_put(ctx, names_list, key, val);
++						continue;
++					}
+ 					pdf_array_push_string(ctx, names_list, pdf_to_name(ctx, key), strlen(pdf_to_name(ctx, key)));
+ 					pdf_array_push(ctx, names_list, val);

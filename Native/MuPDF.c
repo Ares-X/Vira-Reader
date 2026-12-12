@@ -2337,7 +2337,8 @@ API char *lf_search_pages_at(void *document, int chapter, int index, const char 
             fz_free(d->ctx, map); map = NULL;
             fz_drop_buffer(d->ctx, buffer); buffer = NULL;
             fz_drop_stext_page(d->ctx, text_page); text_page = NULL;
-            if (!goal || (!owner && lookahead > goal)) break;
+            // A match must start on the owner. Empty intervening pages may still be crossed.
+            if (!line->first_char || !goal || (!owner && lookahead > goal)) break;
             fz_location next = fz_next_page(d->ctx, d->doc, location);
             if ((next.chapter == location.chapter && next.page == location.page) || next.chapter < 0 || next.page < 0) break;
             if (last_page >= 0 && fz_page_number_from_location(d->ctx, d->doc, next) > last_page) break;

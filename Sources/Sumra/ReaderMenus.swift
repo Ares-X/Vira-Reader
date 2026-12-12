@@ -481,7 +481,7 @@ enum ReaderMenuCommand: String, Codable, CaseIterable, Identifiable {
         case .newTab: return state?.window != nil && state?.createWindow != nil && !UserDefaults.standard.bool(forKey: "disableTabs")
         case .restoreTabGroup: return state?.createWindow != nil && !ReaderWindows.savedTabGroupKeys.isEmpty
         case .reopenClosed: return state?.createWindow != nil
-        case .saveTabGroup: return state?.hasDocument == true
+        case .saveTabGroup: return state?.savableTabs.isEmpty == false
         case .close:
             guard let window = window ?? state?.window else { return false }
             return window.styleMask.contains(.closable) && window.attachedSheet == nil

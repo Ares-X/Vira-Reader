@@ -957,25 +957,36 @@ typedef struct {
 typedef struct {
     fz_context *ctx; pdf_document *source, *output;
     fz_outline_iterator *from, *to;
+    const char *directory;
     int page_count, page_offset, copied_depth, visible_items;
     fz_list(MergeOutlineItem, items);
 } MergeOutline;
 
-static void merge_outline_external_action(fz_context *ctx, pdf_obj *node, const MergeOutlineItem *target) {
-    pdf_obj *original = target->external_action;
-    pdf_obj *kind = pdf_resolve_indirect_chain(ctx, pdf_dict_get(ctx, original, PDF_NAME(S)));
+static void merge_filename(fz_context *ctx, pdf_obj *spec, pdf_obj *key, pdf_obj *name, const char *directory) {
+    const char *path = pdf_to_text_string(ctx, name);
+    if (!directory[0] || !path[0] || path[0] == '/' || path[0] == '\\' || fz_is_external_link(ctx, path)) {
+        pdf_dict_put(ctx, spec, key, name);
+        return;
+    }
+    char *relative = fz_asprintf(ctx, "%s/%s", directory, path);
+    fz_try(ctx) { pdf_dict_put_text_string(ctx, spec, key, relative); }
+    fz_always(ctx) { fz_free(ctx, relative); }
+    fz_catch(ctx) { fz_rethrow(ctx); }
+}
+
+// Copy only navigation data. Keep the source destination and express local
+// relative paths from the merged document's directory.
+static void merge_external_action(fz_context *ctx, pdf_obj *node, pdf_obj *original, const char *uri, const char *directory) {
     pdf_obj *action = pdf_dict_put_dict(ctx, node, PDF_NAME(A), 4);
-    pdf_dict_put(ctx, action, PDF_NAME(S), kind);
-    if (kind == PDF_NAME(URI)) {
+    if (pdf_name_eq(ctx, pdf_dict_get(ctx, original, PDF_NAME(S)), PDF_NAME(URI))) {
         // The iterator has already resolved any document-level URI base.
-        pdf_dict_put_text_string(ctx, action, PDF_NAME(URI), target->item.uri);
+        pdf_dict_put(ctx, action, PDF_NAME(S), PDF_NAME(URI));
+        pdf_dict_put_text_string(ctx, action, PDF_NAME(URI), uri);
         pdf_obj *is_map = pdf_resolve_indirect_chain(ctx, pdf_dict_gets(ctx, original, "IsMap"));
         if (pdf_is_bool(ctx, is_map)) pdf_dict_puts(ctx, action, "IsMap", is_map);
         return;
     }
-
-    // The iterator serializes file: links as /Dest. Write /GoToR with its
-    // original destination and file specification, copying only navigation data.
+    pdf_dict_put(ctx, action, PDF_NAME(S), PDF_NAME(GoToR));
     pdf_obj *dest = pdf_resolve_indirect_chain(ctx, pdf_dict_get(ctx, original, PDF_NAME(D)));
     if (pdf_is_name(ctx, dest) || pdf_is_string(ctx, dest)) {
         pdf_dict_put(ctx, action, PDF_NAME(D), dest);
@@ -989,7 +1000,7 @@ static void merge_outline_external_action(fz_context *ctx, pdf_obj *node, const 
     }
     pdf_obj *file = pdf_resolve_indirect_chain(ctx, pdf_dict_get(ctx, original, PDF_NAME(F)));
     if (pdf_is_string(ctx, file)) {
-        pdf_dict_put(ctx, action, PDF_NAME(F), file);
+        merge_filename(ctx, action, PDF_NAME(F), file, directory);
     } else {
         pdf_obj *spec = pdf_dict_put_dict(ctx, action, PDF_NAME(F), 7);
         pdf_dict_put(ctx, spec, PDF_NAME(Type), PDF_NAME(Filespec));
@@ -998,7 +1009,7 @@ static void merge_outline_external_action(fz_context *ctx, pdf_obj *node, const 
         pdf_obj *keys[] = {PDF_NAME(F), PDF_NAME(UF), PDF_NAME(Unix), PDF_NAME(DOS), PDF_NAME(Mac)};
         for (int i = 0; i < nelem(keys); ++i) {
             pdf_obj *name = pdf_resolve_indirect_chain(ctx, pdf_dict_get(ctx, file, keys[i]));
-            if (pdf_is_string(ctx, name)) pdf_dict_put(ctx, spec, keys[i], name);
+            if (pdf_is_string(ctx, name)) merge_filename(ctx, spec, keys[i], name, system == PDF_NAME(URL) ? "" : directory);
         }
     }
     pdf_obj *new_window = pdf_resolve_indirect_chain(ctx, pdf_dict_gets(ctx, original, "NewWindow"));
@@ -1061,7 +1072,8 @@ static void merge_outline_items(MergeOutline *s, pdf_obj *source_node) {
                 pdf_obj *parent = depth ? s->items[depth - 1].output_node
                     : pdf_dict_getp(ctx, pdf_trailer(ctx, s->output), "Root/Outlines");
                 pending->output_node = pdf_dict_get(ctx, parent, PDF_NAME(Last));
-                if (target->external_action) merge_outline_external_action(ctx, pending->output_node, target);
+                if (target->external_action)
+                    merge_external_action(ctx, pending->output_node, target->external_action, target->item.uri, s->directory);
                 fz_outline_iterator_prev(ctx, s->to); fz_outline_iterator_down(ctx, s->to);
             }
         }
@@ -1085,9 +1097,9 @@ static void merge_outline_items(MergeOutline *s, pdf_obj *source_node) {
         source_node = pdf_dict_get(ctx, source_node, PDF_NAME(Next));
     } while (fz_outline_iterator_next(ctx, s->from) == 0);
 }
-static void merge_outline(fz_context *ctx, pdf_document *source, pdf_document *output, int offset) {
+static void merge_outline(fz_context *ctx, pdf_document *source, pdf_document *output, int offset, const char *directory) {
     MergeOutline state = {0}; state.ctx = ctx; state.source = source; state.output = output;
-    state.page_count = pdf_count_pages(ctx, source); state.page_offset = offset;
+    state.page_count = pdf_count_pages(ctx, source); state.page_offset = offset; state.directory = directory;
     fz_var(state);
     fz_try(ctx) {
         state.from = fz_new_outline_iterator(ctx, (fz_document *)source);
@@ -1111,12 +1123,12 @@ static void merge_outline(fz_context *ctx, pdf_document *source, pdf_document *o
     fz_catch(ctx) { fz_rethrow(ctx); }
 }
 API int lf_pdf_merge(int count, const char *const *sources, const char *const *passwords,
-                     const char *destination, int invalidate_signatures, char *error) {
+                     const char *const *directories, const char *destination, int invalidate_signatures, char *error) {
     fz_context *ctx = new_pdf_context();
     if (!ctx) { snprintf(error, 512, "Cannot create PDF context"); return 0; }
     pdf_document *source = NULL, *output = NULL; pdf_graft_map *map = NULL;
-    pdf_page *from = NULL, *to = NULL; fz_link *links = NULL; int ok = 0;
-    fz_var(source); fz_var(output); fz_var(map); fz_var(from); fz_var(to); fz_var(links); fz_var(ok);
+    pdf_page *from = NULL, *to = NULL; fz_link *links = NULL, *created = NULL; int ok = 0;
+    fz_var(source); fz_var(output); fz_var(map); fz_var(from); fz_var(to); fz_var(links); fz_var(created); fz_var(ok);
     fz_try(ctx) {
         if (count <= 0 || !sources || !passwords) fz_throw(ctx, FZ_ERROR_ARGUMENT, "Choose PDFs to merge");
         output = pdf_create_document(ctx);
@@ -1133,12 +1145,18 @@ API int lf_pdf_merge(int count, const char *const *sources, const char *const *p
                 links = fz_load_links(ctx, (fz_page *)from);
                 // pdfmerge preserves external links. Internal links and other
                 // annotations/forms are deliberately outside its graft policy.
-                for (fz_link *link = links; link; link = link->next)
-                    if (fz_is_external_link(ctx, link->uri)) fz_drop_link(ctx, fz_create_link(ctx, (fz_page *)to, link->rect, link->uri));
+                for (fz_link *link = links; link; link = link->next) {
+                    if (!fz_is_external_link(ctx, link->uri)) continue;
+                    created = fz_create_link(ctx, (fz_page *)to, link->rect, link->uri);
+                    pdf_obj *action = pdf_dict_get(ctx, ((pdf_link *)link)->obj, PDF_NAME(A));
+                    if (pdf_name_eq(ctx, pdf_dict_get(ctx, action, PDF_NAME(S)), PDF_NAME(GoToR)))
+                        merge_external_action(ctx, ((pdf_link *)created)->obj, action, link->uri, directories[i]);
+                    fz_drop_link(ctx, created); created = NULL;
+                }
                 fz_drop_link(ctx, links); links = NULL;
                 fz_drop_page(ctx, (fz_page *)from); from = NULL; fz_drop_page(ctx, (fz_page *)to); to = NULL;
             }
-            merge_outline(ctx, source, output, offset);
+            merge_outline(ctx, source, output, offset, directories[i]);
             pdf_drop_graft_map(ctx, map); map = NULL; pdf_drop_document(ctx, source); source = NULL;
         }
         if (!pdf_count_pages(ctx, output)) fz_throw(ctx, FZ_ERROR_ARGUMENT, "The input PDFs have no pages");
@@ -1146,7 +1164,7 @@ API int lf_pdf_merge(int count, const char *const *sources, const char *const *p
         pdf_save_document(ctx, output, destination, &options); ok = 1;
     }
     fz_always(ctx) {
-        fz_drop_link(ctx, links); fz_drop_page(ctx, (fz_page *)from); fz_drop_page(ctx, (fz_page *)to);
+        fz_drop_link(ctx, created); fz_drop_link(ctx, links); fz_drop_page(ctx, (fz_page *)from); fz_drop_page(ctx, (fz_page *)to);
         pdf_drop_graft_map(ctx, map); pdf_drop_document(ctx, source); pdf_drop_document(ctx, output);
     }
     fz_catch(ctx) { snprintf(error, 512, "%s", fz_convert_error(ctx, NULL)); }

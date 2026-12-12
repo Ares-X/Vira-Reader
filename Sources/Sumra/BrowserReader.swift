@@ -627,6 +627,9 @@ struct BrowserReader: NSViewRepresentable {
             case .selectCurrentPage: payload = ["name": "selectCurrentPage"]
             case .readAloud: payload = ["name": "readAloud"]
             case .readAloudFromTop: payload = ["name": "readAloud", "source": "visible"]
+            case .readNextTopic:
+                guard state.speechTopicRevision == command.revision else { completeCommand(command.revision); return }
+                payload = ["name": "readAloud", "source": "visible", "topicRevision": command.revision]
             case .readAloudFromCursor: payload = ["name": "readAloud", "source": "cursor"]
             case .readAloudSelection: payload = ["name": "readAloud", "source": "selection"]
             case .speechHighlight(let location, let length): payload = ["name": "speechHighlight", "location": location, "length": length]
@@ -1089,7 +1092,9 @@ struct BrowserReader: NSViewRepresentable {
                     NSPasteboard.general.clearContents()
                     NSPasteboard.general.setString(text, forType: .string)
                 }
-            case "readAloud": state.readText(body["text"] as? String ?? "", page: body["page"] as? Int, startOffset: body["startOffset"] as? Int ?? 0)
+            case "readAloud":
+                if let revision = body["topicRevision"] as? Int, revision != state.speechTopicRevision { return }
+                state.readText(body["text"] as? String ?? "", page: body["page"] as? Int, startOffset: body["startOffset"] as? Int ?? 0)
             case "keyboardMode": state.keyboardLinkFollowing = body["links"] as? Bool ?? false
             case "status": state.status = body["message"] as? String ?? ""
             case "error", "outlineError":

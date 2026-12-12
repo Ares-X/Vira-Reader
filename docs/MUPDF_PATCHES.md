@@ -1,6 +1,6 @@
 # Local MuPDF patch map
 
-`scripts/build-engines.sh` passes 78 `Native/mupdf*.patch` files to `scripts/apply-mupdf-patches.swift` in the order below. Purpose is summarized from the patch names and changed code. The test column points to the closest existing coverage found by inspection; **indirect** means the test exercises a related reader path, not necessarily the patched C branch. **No direct fixture found** means this inspection did not identify one. These links identify evidence to consult; they do not claim tests were run or pass. Upstream status is listed where verified.
+`scripts/build-engines.sh` passes 80 `Native/mupdf*.patch` files to `scripts/apply-mupdf-patches.swift` in the order below. Purpose is summarized from the patch names and changed code. The test column points to the closest existing coverage found by inspection; **indirect** means the test exercises a related reader path, not necessarily the patched C branch. **No direct fixture found** means this inspection did not identify one. These links identify evidence to consult; they do not claim tests were run or pass. Upstream status is listed where verified.
 
 | # | Patch (application order) | Behavior changed | Closest existing evidence |
 |---:|---|---|---|
@@ -83,6 +83,8 @@
 | 76 | [mupdf-epub-facing-art.patch](../Native/mupdf-epub-facing-art.patch) | Fit image-only EPUB chapters to the available page area. | [NativeReflowSpreadTests.swift](../Tests/SumraAppTests/NativeReflowSpreadTests.swift) |
 | 77 | [mupdf-epub-cover-presentation.patch](../Native/mupdf-epub-cover-presentation.patch) | Fit paired EPUB covers to the facing artwork frame. | [EPUBAuthoredImagePageTests.swift](../Tests/SumraAppTests/EPUBAuthoredImagePageTests.swift) |
 | 78 | [mupdf-actualtext-redaction.patch](../Native/mupdf-actualtext-redaction.patch) | Save redacted `ActualText` in the tagged PDF structure. [Artifex bug 709973](https://github.com/ArtifexSoftware/mupdf/commit/ab37474fcb41d23acdbc0c6be3cf8c97d32dceff) | [NativePDFToolsTests.swift](../Tests/SumraAppTests/NativePDFToolsTests.swift), [NativePDFOutputTests.swift](../Tests/SumraAppTests/NativePDFOutputTests.swift) (indirect, ordinary redaction and saved output) |
+| 79 | [mupdf-selection-boundaries.patch](../Native/mupdf-selection-boundaries.patch) | Select from the first or through the last extracted character for open page endpoints. | [NativeCrossPageSearchTests.swift](../Tests/SumraAppTests/NativeCrossPageSearchTests.swift) |
+| 80 | [mupdf-subset-destinations.patch](../Native/mupdf-subset-destinations.patch) | Filter legacy named destinations and preserve the URI base when extracting or deleting pages (#205, #206). | [NativePDFToolsTests.swift](../Tests/SumraAppTests/NativePDFToolsTests.swift), `testNativeSubsetPreservesNamedDestinationsAndURIBase` |
 
 The ordered candidate accepts Fitz-normalized ASCII letters/digits/basic Han with optional interior spaces, anchored by a projected first unit. It omits other source units conservatively, retains unrelated projected characters as barriers, and collapses adjacent equal projected units to tolerate duplicate-glyph removal. A trailing needle prefix remains possible at a physical page or chapter end. Parsed-chapter rejection applies to static, baseline, auto-height text with nonnegative vertical spacing; positioned, fixed-height, zero-size or vertically shifted styles retain the laid-out path because their source can disappear at a physical edge. Other query classes retain the necessary first-rune check; fixed-layout and directional text use glyph search. There is no whole-book text or result cache. The native page-window search retains its existing lookahead page instead of reloading the owner after the glyph window is complete; candidate rejection still runs before extraction on the next page.
 
@@ -92,9 +94,9 @@ The ordered candidate accepts Fitz-normalized ASCII letters/digits/basic Han wit
 
 When adding or removing an upstream patch, update this ordered inventory and record the motivating issue plus a focused sample or test when one exists. Keep purpose separate from evidence, label missing direct fixtures plainly, and do not turn this map into a release gate.
 
-The pinned-base digest is `ba67e929a683ccf4608c8f06149fc2bd7ed7cea54162481b6d2b1b5fa7f7809c`.
-It covers the 45 paths touched by the ordered patches, including
-`source/pdf/pdf-op-filter.c` added by the ActualText redaction backport.
+The pinned-base digest is `0c0f4a331ed3d2ec68b25b8667d27d6e8cc3289f809c6580f827767d569d0a75`.
+It covers the 46 paths touched by the ordered patches, including
+`source/pdf/pdf-clean-file.c` for page selection.
 The digest uses the clean source at MuPDF revision
 `f030eda1e472268667805f438e38cee8f1da61f8`. The setup probe reverses patches
 only in a temporary copy of the affected files.

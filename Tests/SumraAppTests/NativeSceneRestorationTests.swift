@@ -913,7 +913,7 @@ final class NativeSceneRestorationTests: XCTestCase {
         }
 
         func close() {
-            _ = ReaderWindows.prepareRestoration([])
+            ReaderWindows.cancelRestorations()
             for scene in scenes {
                 if let state = scene.state, !state.isWindowClosed {
                     state.createWindow = nil
