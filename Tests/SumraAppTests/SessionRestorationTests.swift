@@ -91,7 +91,7 @@ final class SessionRestorationTests: XCTestCase {
         let application = ReaderApplicationDelegate()
         var windows: [NSWindow] = []
         defer {
-            _ = ReaderWindows.prepareRestoration([])
+            ReaderWindows.cancelRestorations()
             for window in windows {
                 (window.delegate as? ReaderCloseGuard)?.state?.windowClosed()
                 window.contentView = nil; window.close()

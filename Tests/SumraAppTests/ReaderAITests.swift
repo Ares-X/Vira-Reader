@@ -275,16 +275,48 @@ final class ReaderAITests: XCTestCase {
         XCTAssertFalse(failed.finished)
     }
 
-    func testPromptProvidersPreserveLiteralArgvAndAntiGravityPromptIsLast() {
-        let directory = URL(fileURLWithPath: "/tmp/reader fixture")
-        let prompt = "Translate: ; $(not-a-command)\n\"quoted\" 世界"
-        let grok = ReaderAIProvider.grok.arguments(directory: directory, input: prompt)
-        XCTAssertEqual(grok[grok.firstIndex(of: "-p")! + 1], prompt)
-        XCTAssertEqual(grok[grok.firstIndex(of: "--cwd")! + 1], directory.path)
-        XCTAssertFalse(grok.contains("--always-approve"))
-        let gravity = ReaderAIProvider.antigravity.arguments(directory: directory, input: prompt)
-        XCTAssertEqual(Array(gravity.suffix(2)), ["-p", prompt])
-        XCTAssertFalse(gravity.contains("--dangerously-skip-permissions"))
+    func testGrokAndAntiGravityReceiveCompleteRequestsBeyondArgMax() async throws {
+        let tool = try LocalTool("""
+        set -e
+        if [ "$1" = --prompt-file ]; then
+            /bin/cat "$2" > received
+            printf '%s\\n' '{"type":"text","data":"Answer"}' '{"type":"end","sessionId":"fixture"}'
+        else
+            /bin/cat > received
+            printf '%s\\n' '{"event":"result","result":{"status":"SUCCESS","response":"Answer"}}'
+        fi
+        """)
+        let passage = "Translate: ; $(not-a-command)\n\"quoted\" 世界"
+        for count in [1, Int(sysconf(_SC_ARG_MAX)) / passage.utf8.count + 1] {
+            let request = ReaderAIRequest(documentContext: String(repeating: passage, count: count), conversation: [], question: "What?")
+            let input = try request.input()
+            for provider in [ReaderAIProvider.grok, .antigravity] {
+                for sessionID in [nil, UUID().uuidString] {
+                    try await ReaderAIRunner.run(provider: provider, input: input, directory: tool.directory, sessionID: sessionID,
+                                                 control: ReaderAIProcess(), executable: tool.executable) { text, _ in
+                        XCTAssertEqual(text, "Answer")
+                    }
+                    let received = try Data(contentsOf: tool.directory.appendingPathComponent("received"))
+                    if provider == .grok {
+                        XCTAssertEqual(received, input)
+                    } else {
+                        XCTAssertEqual(received.firstIndex(of: 10), received.count - 1)
+                        let event = try XCTUnwrap(JSONSerialization.jsonObject(with: received) as? [String: Any])
+                        XCTAssertEqual(event["event"] as? String, "user")
+                        let message = try XCTUnwrap(event["message"] as? [String: String])
+                        XCTAssertEqual(Data(try XCTUnwrap(message["content"]).utf8), input)
+                    }
+                }
+            }
+        }
+    }
+
+    func testAntiGravityStreamInputReportsNestedErrors() {
+        var stream = ReaderAIStream(provider: .antigravity)
+        XCTAssertThrowsError(try stream.consume(event(#"{"event":"result","result":{"status":"ERROR","error":"Invalid user event"}}"#))) {
+            XCTAssertTrue($0.localizedDescription.contains("Invalid user event"))
+        }
+        XCTAssertFalse(stream.finished)
     }
 
     func testClaudePartialFullAndResultDoNotDuplicateAnswer() throws {
@@ -382,7 +414,7 @@ final class ReaderAITests: XCTestCase {
     func testContinuationAndModelOptionsUseProviderSessionContracts() {
         let directory = URL(fileURLWithPath: "/tmp/reader fixture"), session = UUID().uuidString
         for provider in ReaderAIProvider.allCases {
-            let arguments = provider.arguments(directory: directory, input: "passage", model: "chosen-model", sessionID: session)
+            let arguments = provider.arguments(directory: directory, model: "chosen-model", sessionID: session)
             XCTAssertEqual(arguments[arguments.firstIndex(of: "--model")! + 1], "chosen-model")
             if provider == .codex {
                 XCTAssertEqual(Array(arguments.prefix(2)), ["exec", "resume"])
@@ -392,7 +424,14 @@ final class ReaderAITests: XCTestCase {
                 let flag = provider == .claude ? "--resume" : provider == .grok ? "-r" : "--conversation"
                 XCTAssertEqual(arguments[arguments.firstIndex(of: flag)! + 1], session)
             }
-            if provider == .antigravity { XCTAssertEqual(Array(arguments.suffix(2)), ["-p", "passage"]) }
+            if provider == .antigravity {
+                XCTAssertEqual(arguments[arguments.firstIndex(of: "--input-format")! + 1], "stream-json")
+                XCTAssertFalse(arguments.contains("--dangerously-skip-permissions"))
+            } else if provider == .grok {
+                XCTAssertEqual(arguments[arguments.firstIndex(of: "--prompt-file")! + 1], "/dev/stdin")
+                XCTAssertEqual(arguments[arguments.firstIndex(of: "--cwd")! + 1], directory.path)
+                XCTAssertFalse(arguments.contains("--always-approve"))
+            }
         }
         let arguments = ReaderAIProvider.antigravity.arguments(directory: directory, effort: "unsupported")
         XCTAssertEqual(arguments[arguments.firstIndex(of: "--effort")! + 1], "medium")

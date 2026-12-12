@@ -192,6 +192,47 @@ final class QuickLookBookTests: XCTestCase {
         try await waitForPreview("A reused controller must retain navigation after disappearance") { label.stringValue == "2/2" }
     }
 
+    @MainActor
+    func testSlowInitialOpenCanBeReplacedOrDismissed() async throws {
+        _ = NSApplication.shared
+        let replacement = try archive(["01.png": png(20, 40, red: 1), "02.png": png(40, 40, red: 0.2)], suffix: "cbz")
+        let controller = PreviewViewController()
+        let (previous, label, next, pageView, errorLabel) = try previewControls(controller)
+        defer { controller.viewDidDisappear() }
+
+        for replace in [true, false] {
+            // Hold the first read inside QuickLookBook.init until the main actor
+            // finishes displaying a different file or dismissing the preview.
+            let slow = replacement.deletingLastPathComponent().appendingPathComponent("slow.cbz")
+            XCTAssertEqual(mkfifo(slow.path, 0o600), 0)
+            let opened = expectation(description: "The preview opened the named pipe")
+            let release = DispatchSemaphore(value: 0)
+            DispatchQueue.global().async {
+                let writer = open(slow.path, O_WRONLY)
+                opened.fulfill()
+                XCTAssertEqual(release.wait(timeout: .now() + 5), .success, "Opening the file blocked the main actor")
+                unlink(slow.path)
+                close(writer)
+            }
+            let first = Task { try await controller.preparePreviewOfFile(at: slow) }
+            await fulfillment(of: [opened], timeout: 3)
+            if replace { try await controller.preparePreviewOfFile(at: replacement) }
+            else { controller.viewDidDisappear() }
+            let image = pageView.image
+            release.signal()
+            do {
+                try await first.value
+                XCTFail("An obsolete file must not publish its preview")
+            } catch is CancellationError {}
+            XCTAssertTrue(pageView.image === image)
+            XCTAssertEqual(pageView.image != nil, replace)
+            XCTAssertEqual(label.stringValue, replace ? "1/2" : "")
+            XCTAssertFalse(previous.isEnabled)
+            XCTAssertEqual(next.isEnabled, replace)
+            XCTAssertTrue(errorLabel.isHidden)
+        }
+    }
+
     func testEPUBRendersSVGAndNavigatesSpineUsingBundledEngine() async throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         let engine = root.appendingPathComponent("build/engines/MuPDF.dylib")

@@ -837,7 +837,7 @@
     window.leafHighlightSpeech = command => speechSource?.highlight(command)
     // Same-origin srcdoc speech uses the top document's book-trusted bridge.
     window.leafReadAloud = values => post('readAloud', values)
-    const readAloud = source => {
+    const readAloud = ({source, topicRevision}) => {
         const current = selection(), selected = source === 'selection' || !source && !current.isCollapsed
         const cursor = source === 'cursor' || !source && interaction.keyboardSelection
         if (selected && current.isCollapsed) throw Error('Select text to read aloud')
@@ -869,7 +869,8 @@
             previousBlock = block
         }
         if (!spoken) throw Error('No text in the selection')
-        window.top.leafReadAloud({ text: spoken, ...(selected ? {} : { page: currentPage }), startOffset: 0 })
+        window.top.leafReadAloud({ text: spoken, ...(selected ? {} : { page: currentPage }), startOffset: 0,
+            ...(topicRevision == null ? {} : { topicRevision }) })
     }
     const highlightSpeech = command => {
         clearSpeechRange()
@@ -1139,7 +1140,7 @@
         case 'copy': { const text = selectedText(); if (text) post('copy', { text }); break }
         case 'selectAll': { const range = document.createRange(); range.selectNodeContents(document.body); selectRange(range); break }
         case 'selectCurrentPage': selectRange(visibleRange()); break
-        case 'readAloud': readAloud(command.source); break
+        case 'readAloud': readAloud(command); break
         case 'speechHighlight': window.top.leafHighlightSpeech(command); break
         }
         } catch (error) { post('error', { message: error.message }) }

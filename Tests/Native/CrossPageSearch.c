@@ -124,7 +124,44 @@ static void finite_candidate_cancellation(const char *path) {
     lf_close(document);
 }
 
+static fz_document_load_page_fn *pdf_loader;
+static int page_loads;
+static fz_page *count_page_loads(fz_context *ctx, fz_document *doc, int chapter, int page) {
+    ++page_loads;
+    return pdf_loader(ctx, doc, chapter, page);
+}
+static void empty_pdf_owners(void) {
+    enum { pages = 100 };
+    fz_context *ctx = lf_new_context(FZ_STORE_DEFAULT);
+    pdf_document *pdf = pdf_create_document(ctx);
+    for (int i = 0; i < pages; ++i) {
+        pdf_obj *page = pdf_add_page(ctx, pdf, fz_make_rect(0, 0, 300, 400), 0, NULL, NULL);
+        pdf_insert_page(ctx, pdf, i, page);
+        pdf_drop_obj(ctx, page);
+    }
+    SumraMuPDFDocument document = { .ctx = ctx, .doc = (fz_document *)pdf };
+    pdf_loader = document.doc->load_page;
+    document.doc->load_page = count_page_loads;
+    for (int reverse = 0; reverse <= 1; ++reverse) {
+        lf_drop_render_page(&document);
+        page_loads = 0;
+        for (int i = 0; i < pages; ++i) {
+            int owner = reverse ? pages - 1 - i : i;
+            char *result = find(&document, reverse ? "缺失" : "absent", owner, reverse ? 4 : 0, -1, -1);
+            check(result && strstr(result, "\"matches\":[]"), "empty PDF page has no matches");
+            check(document.text_page && document.render_index == owner, "empty owner must not extract later pages");
+            free(result);
+        }
+        check(page_loads == pages, "one page load per empty owner");
+    }
+    document.doc->load_page = pdf_loader;
+    lf_drop_render_page(&document);
+    pdf_drop_document(ctx, pdf);
+    fz_drop_context(ctx);
+}
+
 int main(void) {
+    empty_pdf_owners();
     char path[] = "/private/tmp/Sumra-cross-page-XXXXXX.xhtml";
     int descriptor = mkstemps(path, 6); if (descriptor < 0) return 2; close(descriptor);
     SumraMuPDFDocument *document = open_body(path, "<p>alpha</p><p>beta</p><p>gamma</p><p>delta</p>");

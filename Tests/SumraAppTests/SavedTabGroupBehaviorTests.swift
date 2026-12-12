@@ -117,6 +117,75 @@ final class SavedTabGroupBehaviorTests: XCTestCase {
         XCTAssertNil(defaults.object(forKey: lastKey))
     }
 
+    func testInterleavedGroupsCompleteIndependentlyAndAllowUnrelatedActivation() throws {
+        let fixture = try Fixture()
+        defer { fixture.close() }
+        var windows = [NSWindow](), states = [ReaderState]()
+        defer {
+            for (window, state) in zip(windows, states) {
+                state.windowClosed()
+                window.contentView = nil
+                window.close()
+            }
+        }
+        func mount(_ payload: WindowPayload) -> NSWindow {
+            let state = ReaderState(recordsHistory: false, restoring: payload)
+            let window = NSWindow(contentRect: fixture.window.frame, styleMask: [.titled, .closable],
+                                  backing: .buffered, defer: false)
+            window.isReleasedWhenClosed = false; window.alphaValue = 0; window.ignoresMouseEvents = true
+            let host = WindowTabs.HostView()
+            host.state = state; host.groupIdentifier = payload.tabIdentifier; host.openingPath = payload.path
+            window.contentView = host
+            states.append(state); windows.append(window)
+            return window
+        }
+        func restore() -> [WindowPayload] {
+            var requests = [WindowPayload]()
+            ReaderWindows.restoreTabGroup(fixture.saved, in: fixture.state, behavior: .newWindow) { requests.append($0) }
+            return requests
+        }
+        let a = restore()
+        ReaderWindows.windowReady(mount(a[0]), payload: a[0])
+        let b = restore()
+        ReaderWindows.windowReady(mount(b[0]), payload: b[0])
+        XCTAssertTrue(ReaderWindows.prepareRestoration([]).isEmpty)
+        XCTAssertNotNil(ReaderWindows.pendingRestoration(for: a[1].id))
+        var unrelated = fixture.saved[0]
+        unrelated.tabIdentifier = UUID().uuidString
+        ReaderWindows.activated(mount(unrelated))
+        XCTAssertTrue(states[2].busy)
+        ReaderWindows.windowReady(mount(a[1]), payload: a[1])
+        XCTAssertTrue(states[0].busy)
+        XCTAssertEqual(states[3].generation, 0)
+        XCTAssertNil(ReaderWindows.pendingRestoration(for: a[0].id))
+        XCTAssertTrue(ReaderWindows.isRestoringWindows)
+        ReaderWindows.windowReady(mount(b[1]), payload: b[1])
+        XCTAssertTrue(states[1].busy)
+        XCTAssertEqual(states[4].generation, 0)
+        XCTAssertFalse(ReaderWindows.isRestoringWindows)
+    }
+
+    func testClosingBeforeDeferredReadyCompletesSurvivingGroup() throws {
+        let fixture = try Fixture()
+        defer { fixture.close() }
+        var requests = [WindowPayload]()
+        ReaderWindows.restoreTabGroup(fixture.saved, in: fixture.state, behavior: .newWindow) { requests.append($0) }
+        let window = NSWindow(contentRect: fixture.window.frame, styleMask: [.titled, .closable],
+                              backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        let state = ReaderState(recordsHistory: false, restoring: requests[0])
+        let host = WindowTabs.HostView()
+        host.state = state; host.groupIdentifier = requests[0].tabIdentifier; host.openingPath = requests[0].path
+        window.contentView = host
+        ReaderWindows.windowReady(fixture.window, payload: requests[1])
+        XCTAssertTrue(ReaderWindows.isRestoringWindows)
+        window.close()
+        XCTAssertTrue(state.isWindowClosed)
+        XCTAssertFalse(ReaderWindows.isRestoringWindows)
+        XCTAssertNil(ReaderWindows.pendingRestoration(for: requests[0].id))
+        XCTAssertFalse(window.isVisible)
+    }
+
     func testRestoreNewTabAppendsToCurrentNativeGroupAndKeepsPositions() throws {
         let fixture = try Fixture()
         defer { fixture.close() }
@@ -164,7 +233,7 @@ final class SavedTabGroupBehaviorTests: XCTestCase {
             window.ignoresMouseEvents = true
         }
         defer {
-            _ = ReaderWindows.prepareRestoration([])
+            ReaderWindows.cancelRestorations()
             child.close(); parent.close()
         }
         XCTAssertNil(parent.tabGroup)
@@ -451,6 +520,43 @@ final class SavedTabGroupBehaviorTests: XCTestCase {
         XCTAssertEqual(group.windows, [fixture.window, sibling])
     }
 
+    func testPrivateAndTemporaryOnlyGroupsCannotReplaceSavedDocuments() throws {
+        for recordsHistory in [false, true] {
+            let fixture = try Fixture(recordsHistory: recordsHistory)
+            defer { fixture.close() }
+            if recordsHistory { fixture.state.document?.sourceTemporary = fixture.directory }
+            let key = "tabGroup:" + UUID().uuidString
+            defer { UserDefaults.standard.removeObject(forKey: key) }
+            ReaderWindows.save(fixture.saved, key: key)
+            let original = try XCTUnwrap(UserDefaults.standard.data(forKey: key))
+            XCTAssertFalse(ReaderMenuCommand.saveTabGroup.enabled(fixture.state))
+            respondToDialogs([]) { fixture.state.saveTabGroup() }
+            XCTAssertEqual(UserDefaults.standard.data(forKey: key), original)
+        }
+    }
+
+    func testSaveFromPrivateTabKeepsOnlyOrdinarySibling() throws {
+        let fixture = try Fixture(recordsHistory: true)
+        defer { fixture.close() }
+        let state = ReaderState(recordsHistory: false)
+        state.document = ReadingDocument(url: fixture.directory.url.appendingPathComponent("private.txt"), content: .text("Private"))
+        let window = NSWindow(contentRect: fixture.window.frame, styleMask: fixture.window.styleMask, backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false; window.alphaValue = 0; window.ignoresMouseEvents = true
+        window.tabbingIdentifier = fixture.window.tabbingIdentifier
+        let owner = ReaderCloseGuard(state: state, previous: nil)
+        state.window = window; window.delegate = owner
+        fixture.window.addTabbedWindow(window, ordered: .above)
+        defer { state.windowClosed(); window.delegate = nil; window.close(); withExtendedLifetime(owner) {} }
+        let name = UUID().uuidString, key = "tabGroup:" + name
+        defer { UserDefaults.standard.removeObject(forKey: key) }
+        XCTAssertTrue(ReaderMenuCommand.saveTabGroup.enabled(state))
+        respondToDialogs([{ dialog in
+            (dialog?.initialFirstResponder as? NSTextField)?.stringValue = name
+            return .alertFirstButtonReturn
+        }]) { state.saveTabGroup() }
+        XCTAssertEqual(ReaderWindows.saved(key).map(\.path), [fixture.state.document?.url.path])
+    }
+
     func testDuplicateGroupNameCanCancelOrRenameWithoutOverwriting() throws {
         let fixture = try Fixture(recordsHistory: true)
         defer { fixture.close() }
@@ -611,7 +717,7 @@ final class SavedTabGroupBehaviorTests: XCTestCase {
         }
 
         func close() {
-            _ = ReaderWindows.prepareRestoration([])
+            ReaderWindows.cancelRestorations()
             state.windowClosed(); window.delegate = nil; window.close()
             ReaderFiles.setRecent(recentURLs)
             for (key, value) in history { UserDefaults.standard.set(value, forKey: key) }

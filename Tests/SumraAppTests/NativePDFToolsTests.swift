@@ -392,6 +392,98 @@ final class NativePDFToolsTests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: output), existingOutput)
     }
 
+    func testNativeSubsetPreservesNamedDestinationsAndURIBase() throws {
+        let directory = try fixtureDirectory()
+        let absolute = "https://example.org/manual/chapter.html"
+        for legacy in [true, false] {
+            let source = directory.appendingPathComponent("source-\(legacy).pdf")
+            let catalog = legacy
+                ? "/Dests << /Keep << /D [5 0 R /Fit] >> /Remove [4 0 R /Fit] >> /URI << /Base (https://example.org/manual/) >>"
+                : "/Names << /Dests << /Names [(Keep) << /D [5 0 R /Fit] >> (Remove) [4 0 R /Fit]] >> >>"
+            let keep = legacy ? "/Keep" : "(Keep)", remove = legacy ? "/Remove" : "(Remove)"
+            let links = ["/Dest \(keep)", "/A << /S /GoTo /D \(keep) >>",
+                         "/Dest \(remove)", "/A << /S /GoTo /D \(remove) >>", "/Dest [5 0 R /Fit]",
+                         "/A << /S /URI /URI (chapter.html) >>", "/A << /S /URI /URI (\(absolute)) >>"]
+            try rawPDF([
+                "<< /Type /Catalog /Pages 2 0 R /Outlines 6 0 R \(catalog) >>",
+                "<< /Type /Pages /Kids [3 0 R 4 0 R 5 0 R] /Count 3 /MediaBox [0 0 300 300] >>",
+                "<< /Type /Page /Parent 2 0 R /Annots [8 0 R 9 0 R 10 0 R 11 0 R 12 0 R 13 0 R 14 0 R] >>",
+                "<< /Type /Page /Parent 2 0 R >>",
+                "<< /Type /Page /Parent 2 0 R >>",
+                "<< /Type /Outlines /First 7 0 R /Last 7 0 R /Count 1 >>",
+                "<< /Title (Retained) /Parent 6 0 R /Dest \(keep) >>"
+            ] + links.enumerated().map { i, action in
+                "<< /Type /Annot /Subtype /Link /Rect [0 \(i*30) 80 \(i*30+20)] \(action) >>"
+            }).write(to: source)
+            let operations: [NativePDFOutput.Operation] = [.extract([0, 2], annotationsOnly: false), .delete([1], count: 3)]
+            for (index, operation) in operations.enumerated() {
+                let output = directory.appendingPathComponent("subset-\(legacy)-\(index).pdf")
+                try NativePDFOutput.write(snapshot: source, password: "", operation: operation, to: output, originalSources: [source])
+                let result = try NativeFile(output, engine: .mupdf)
+                XCTAssertEqual(try result.outline().map(\.page), [1])
+                let actions = try result.pdfLinks(0).flatMap(\.actions)
+                XCTAssertEqual(actions.count, 5)
+                XCTAssertEqual(actions.compactMap { $0.destination?.page }, [1, 1, 1])
+                let urls = actions.filter { $0.kind == "URI" }.compactMap(\.uri)
+                XCTAssertEqual(urls.sorted(), [legacy ? absolute : "file://chapter.html", absolute].sorted())
+            }
+        }
+    }
+
+    func testNativeMergeRebasesRemoteLinksFromOriginalDirectories() throws {
+        let directory = try fixtureDirectory()
+        let origins = ["A folder", "B", "C"].map { directory.appendingPathComponent($0, isDirectory: true) }
+        for (i, origin) in origins.enumerated() {
+            try FileManager.default.createDirectory(at: origin, withIntermediateDirectories: true)
+            let text = "BT /F1 12 Tf 20 40 Td (Book \(i)) Tj ET\n"
+            try rawPDF([
+                "<< /Type /Catalog /Pages 2 0 R >>",
+                "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+                "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>",
+                "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+                "<< /Length \(text.utf8.count) >>\nstream\n\(text)endstream"
+            ]).write(to: origin.appendingPathComponent("Other Book.pdf"))
+        }
+        let inputs = origins.prefix(2).map { $0.appendingPathComponent("source.pdf") }
+        for (i, input) in inputs.enumerated() {
+            let file = i == 0 ? "(Other Book.pdf)" : "<< /Type /Filespec /F (Other Book.pdf) /UF (Other Book.pdf) >>"
+            let remote = "<< /S /GoToR /F \(file) /D [0 /Fit] /NewWindow true >>"
+            try rawPDF([
+                "<< /Type /Catalog /Pages 2 0 R /Outlines 4 0 R >>",
+                "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+                "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Annots [8 0 R] >>",
+                "<< /Type /Outlines /First 5 0 R /Last 7 0 R /Count 3 >>",
+                "<< /Title (Nearby) /Parent 4 0 R /Next 6 0 R /A \(remote) >>",
+                "<< /Title (Absolute) /Parent 4 0 R /Prev 5 0 R /Next 7 0 R /A << /S /GoToR /F (/Books/Original.pdf) /D (Name) >> >>",
+                "<< /Title (Web) /Parent 4 0 R /Prev 6 0 R /A << /S /GoToR /F << /FS /URL /F (https://example.org/book.pdf) >> /D [0 /Fit] >> >>",
+                "<< /Type /Annot /Subtype /Link /Rect [0 0 80 20] /A \(remote) >>"
+            ]).write(to: input)
+        }
+        let snapshot = directory.appendingPathComponent("current.pdf")
+        try NativeFile(inputs[0], engine: .mupdf).pdfWrite(to: snapshot)
+        for destination in [origins[2], origins[0]] {
+            let output = destination.appendingPathComponent("merged.pdf")
+            try NativePDFOutput.write(snapshot: snapshot, password: "", operation: .merge([(inputs[1], "")]),
+                                      to: output, originalSources: inputs)
+            let result = try NativeFile(output, engine: .mupdf)
+            let outline = try result.outline()
+            XCTAssertEqual(outline.count, 6)
+            for (index, input) in inputs.enumerated() {
+                let source = try NativeFile(input, engine: .mupdf).outline()
+                let merged = Array(outline.dropFirst(3 * index).prefix(3))
+                XCTAssertEqual(merged.dropFirst().map(\.target), source.dropFirst().map(\.target))
+                let original = try XCTUnwrap(NativePDFActions.fileTarget(XCTUnwrap(source.first).target, relativeTo: input))
+                let pageLink = try XCTUnwrap(result.pdfLinks(index).first?.actions.first?.uri)
+                for uri in [try XCTUnwrap(merged.first).target, pageLink] {
+                    let target = try XCTUnwrap(NativePDFActions.fileTarget(uri, relativeTo: output))
+                    XCTAssertEqual(target.url, original.url)
+                    XCTAssertEqual(target.fragment, original.fragment)
+                    XCTAssertTrue(try NativeFile(target.url, engine: .mupdf).text(0)?.contains("Book \(index)") == true)
+                }
+            }
+        }
+    }
+
     func testNativeMergePreservesPageContentExternalLinksAndNestedOutlineOffsets() throws {
         let directory = try fixtureDirectory()
         func book(_ name: String) -> Data {

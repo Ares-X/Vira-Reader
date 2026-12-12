@@ -279,21 +279,32 @@ enum NativePDFTools {
             }
         }
     }
-    static func merge(sources: [(url: URL, password: String)], destination: URL, invalidateSignatures: Bool = false) throws {
+    static func merge(sources: [(url: URL, password: String)], destination: URL, originalFirstSource: URL? = nil, invalidateSignatures: Bool = false) throws {
         guard let first = sources.first else { throw ReadError("Choose PDFs to merge") }
         for source in sources {
             try validateDestination(source: source.url, destination: destination)
             try validatePasswordText(source.password)
         }
         let paths = sources.map { strdup($0.url.path) }, passwords = sources.map { strdup($0.password) }
-        defer { paths.forEach { free($0) }; passwords.forEach { free($0) } }
-        guard paths.allSatisfy({ $0 != nil }), passwords.allSatisfy({ $0 != nil }) else { throw ReadError("Cannot allocate PDF filenames") }
+        // The live document comes from a temporary snapshot. Its links still
+        // resolve relative to the document the reader opened.
+        let output = destination.standardizedFileURL.deletingLastPathComponent().pathComponents
+        let directories = sources.enumerated().map { index, source in
+            let origin = index == 0 ? (originalFirstSource ?? source.url) : source.url
+            let input = origin.standardizedFileURL.deletingLastPathComponent().pathComponents
+            let common = zip(input, output).prefix { $0.0 == $0.1 }.count
+            let relative = Array(repeating: "..", count: output.count - common) + Array(input.dropFirst(common))
+            return strdup(relative.joined(separator: "/"))
+        }
+        defer { paths.forEach { free($0) }; passwords.forEach { free($0) }; directories.forEach { free($0) } }
+        guard paths.allSatisfy({ $0 != nil }), passwords.allSatisfy({ $0 != nil }), directories.allSatisfy({ $0 != nil }) else { throw ReadError("Cannot allocate PDF filenames") }
         let pathPointers = paths.map { $0.map { UnsafePointer($0) } }, passwordPointers = passwords.map { $0.map { UnsafePointer($0) } }
-        typealias Merge = @convention(c) (Int32, UnsafePointer<UnsafePointer<CChar>?>, UnsafePointer<UnsafePointer<CChar>?>, UnsafePointer<CChar>, Int32, UnsafeMutablePointer<CChar>) -> Int32
+        let directoryPointers = directories.map { $0.map { UnsafePointer($0) } }
+        typealias Merge = @convention(c) (Int32, UnsafePointer<UnsafePointer<CChar>?>, UnsafePointer<UnsafePointer<CChar>?>, UnsafePointer<UnsafePointer<CChar>?>, UnsafePointer<CChar>, Int32, UnsafeMutablePointer<CChar>) -> Int32
         try withDestination(source: first.url, destination: destination) { temporary in
             try withEngine("lf_pdf_merge", as: Merge.self) { fn in
                 var error = [CChar](repeating: 0, count: 512)
-                try check(fn(Int32(sources.count), pathPointers, passwordPointers, temporary.path,
+                try check(fn(Int32(sources.count), pathPointers, passwordPointers, directoryPointers, temporary.path,
                              invalidateSignatures ? 1 : 0, &error), error: error)
             }
         }

@@ -193,7 +193,7 @@ final class NativeFullscreenTabLifecycleTests: XCTestCase {
 
     func testSavedRestorationStillWaitsForEverySceneAndUsesItsSavedSelection() async throws {
         let fixture = Fixture()
-        defer { fixture.close(); _ = ReaderWindows.prepareRestoration([]) }
+        defer { fixture.close(); ReaderWindows.cancelRestorations() }
         let parent = fixture.makeParent()
         var selected = WindowPayload(path: "/saved-selected.txt", tabWith: parent.window.windowNumber)
         selected.selected = true; selected.active = true

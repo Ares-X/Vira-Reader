@@ -1514,7 +1514,7 @@ final class NativeFile {
         for search in markdownSearches.values { search.drop(search.handle) }
         markdownSearches.removeAll()
     }
-    func selection(_ page: Int, from a: CGPoint, to b: CGPoint, mode: Int32 = 0,
+    func selection(_ page: Int, from a: CGPoint?, to b: CGPoint?, mode: Int32 = 0,
                    cancellation: NativeRenderCancellation? = nil) throws -> RasterSelection {
         try Task.checkCancellation()
         if cancellation?.isCancelled == true { throw CancellationError() }
@@ -1522,20 +1522,23 @@ final class NativeFile {
         if engine == .mupdf, let fn = symbol("lf_select_at", Select.self) {
             let location = try preparedLocation(page)
             var error = [CChar](repeating: 0, count: 512)
-            let pointer = fn(document, Int32(location.chapter), Int32(location.page), Float(a.x), Float(a.y), Float(b.x), Float(b.y), mode, cancellation?.handle, &error)
+            // MuPDF's selection boundaries use ±infinity for open text-stream endpoints.
+            let pointer = fn(document, Int32(location.chapter), Int32(location.page),
+                             Float(a?.x ?? -.infinity), Float(a?.y ?? 0), Float(b?.x ?? .infinity), Float(b?.y ?? 0),
+                             mode, cancellation?.handle, &error)
             if Task.isCancelled || cancellation?.isCancelled == true { free(pointer); throw CancellationError() }
             return sourceSelection(try decode(pointer, error: error, as: RasterSelection.self), chapter: location.chapter)
         }
         // The DjVu decoder provides ordered word zones, as Sumatra's
         // CollectZonesUtf8 does; selection includes the intersected word range.
         let words = try words(page)
-        if mode == 3 {
+        if mode == 3, let a, let b {
             let box = CGRect(x: min(a.x, b.x), y: min(a.y, b.y), width: abs(a.x-b.x), height: abs(a.y-b.y))
             let selected = words.filter { $0.bounds.intersects(box) }
             return .init(text: selected.map(\.text).joined(), rects: [box.raster], words: selected)
         }
         let selectable = words.indices.filter { !words[$0].bounds.isEmpty }
-        guard !selectable.isEmpty else { return RasterSelection(text: "", rects: []) }
+        guard let start = selectable.first, let end = selectable.last else { return RasterSelection(text: "", rects: []) }
         func nearest(_ p: CGPoint) -> Int {
             selectable.min {
                 let x = words[$0].bounds, y = words[$1].bounds
@@ -1546,7 +1549,7 @@ final class NativeFile {
                 return distance(x) < distance(y)
             } ?? 0
         }
-        let first = nearest(a), last = nearest(b)
+        let first = a.map(nearest) ?? start, last = b.map(nearest) ?? end
         var lower = min(first, last), upper = max(first, last)
         if mode == 2 {
             while lower > 0, words[lower-1].text != "\n" { lower -= 1 }
