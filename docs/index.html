@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Vira Reader — Open-source reader for Mac</title>
+  <meta name="description" content="Read ebooks, comics, PDFs and Markdown on your Mac. Free and open source for Apple silicon, macOS 13 and later.">
+  <link rel="icon" href="images/vira-reader-icon.png">
+  <link rel="stylesheet" href="site.css">
+  <script defer src="site.js"></script>
+</head>
+<body>
+  <header>
+    <div class="brand"><img src="images/vira-reader-icon.png" alt="">Vira Reader</div>
+    <nav>
+      <button data-dialog="formats" data-zh="支持格式">Formats</button>
+      <button data-dialog="install" data-zh="安装说明">Installation</button>
+      <a href="?lang=zh" id="language" lang="zh-CN">简体中文</a>
+      <a href="https://github.com/Ares-X/Vira-Reader">GitHub ↗</a>
+    </nav>
+  </header>
+  <main>
+    <section>
+      <h1><span data-zh="给阅读">A little room</span> <em data-zh="留点空间。">for reading.</em></h1>
+      <p data-zh="用一款 Mac 原生应用，读电子书、漫画、PDF 和 Markdown。">Open books, comics, PDFs and Markdown in one native Mac app.</p>
+      <a class="download" href="https://github.com/Ares-X/Vira-Reader/releases/latest">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 2v13m-5-5 5 5 5-5M3 15v5h18v-5"/>
+        </svg>
+        <span data-zh="下载 Mac 版">Download for Mac</span>
+      </a>
+      <small data-zh="macOS 13 及以上 · Apple 芯片 · 免费">macOS 13+ &nbsp;·&nbsp; Apple silicon &nbsp;·&nbsp; Free</small>
+    </section>
+    <figure>
+      <div class="stage"><img id="preview" src="images/reader-light.png" alt="Reading Notes in Vira Reader" data-zh-alt="在 Vira Reader 中阅读笔记"></div>
+      <figcaption class="modes">
+        <button aria-pressed="true" data-mode="light" data-zh="浅色">Light</button> /
+        <button aria-pressed="false" data-mode="dark" data-zh="深色">Dark</button> /
+        <button aria-pressed="false" data-mode="two-pages" data-zh="双页">Two pages</button>
+      </figcaption>
+    </figure>
+  </main>
+  <footer>
+    <a href="https://github.com/Ares-X/Vira-Reader/blob/main/docs/READER_CONTROLS.md" data-zh="阅读指南">Reading guide</a> /
+    <a href="https://github.com/Ares-X/Vira-Reader/releases" data-zh="版本说明">Release notes</a> /
+    <a href="https://github.com/Ares-X/Vira-Reader/blob/main/LICENSE">AGPL-3.0+</a>
+  </footer>
+  <dialog id="formats" aria-labelledby="format-title">
+    <form method="dialog"><button aria-label="Close" autofocus>×</button></form>
+    <h2 id="format-title" data-zh="支持格式">Formats</h2>
+    <p>PDF · XPS · OXPS · DjVu · SVG<br>EPUB · MOBI · AZW · PRC · FB2 · LIT<br>CBZ · CBR · CB7 · CBT · GIF · TIFF · JPEG XL<br>Markdown · HTML · XHTML · CHM · TXT · TCR</p>
+    <p data-zh="扫描件需要已有文字层才能搜索。不支持 OCR 或移除 DRM。">Scans need a text layer for search. OCR and DRM removal are unavailable.</p>
+    <p><a href="https://github.com/Ares-X/Vira-Reader#supported-formats" data-zh="查看完整列表 ↗" data-zh-link="https://github.com/Ares-X/Vira-Reader/blob/main/README.zh-CN.md#支持的格式">All formats ↗</a></p>
+  </dialog>
+  <dialog id="install" aria-labelledby="install-title">
+    <form method="dialog"><button aria-label="Close" autofocus>×</button></form>
+    <h2 id="install-title" data-zh="安装说明">Installation</h2>
+    <p data-zh="在发布页下载以 -macOS-arm64.zip 结尾的文件。解压后将 Vira Reader.app 拖入「应用程序」，打开后按 ⌘O 选书。">Download the file ending in -macOS-arm64.zip from the release page. Unzip it, drag Vira Reader.app to Applications, then launch it and press ⌘O to choose a book.</p>
+    <p data-zh="应用由维护者自签名，未经 Apple 公证。首次启动若被阻止，请先确认下载来源可信，再前往「系统设置 → 隐私与安全性 → 仍要打开」。">The app is self-signed and has no Apple notarization. If macOS blocks launch and you trust the download, choose System Settings → Privacy &amp; Security → Open Anyway.</p>
+    <p data-zh="已安装？在「帮助」菜单中选择「检查更新」。">Already installed? Choose Help → Check for Updates.</p>
+    <p><a href="https://github.com/Ares-X/Vira-Reader/releases/latest" data-zh="前往下载 ↗">Latest release ↗</a></p>
+  </dialog>
+</body>
+</html>

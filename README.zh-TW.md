@@ -1,31 +1,14 @@
-<p align="center">
-  <img src="docs/images/vira-reader-icon.png" width="88" height="88" alt="">
-</p>
+<p align="center"><a href="README.md">English</a> &nbsp; · &nbsp; <a href="README.zh-CN.md">简体中文</a> &nbsp; · &nbsp; <strong>繁體中文</strong> &nbsp; · &nbsp; <a href="README.ja.md">日本語</a></p>
 
-<h1 align="center">Vira Reader</h1>
+<a href="https://ares-x.github.io/Vira-Reader/"><img src="docs/images/vira-cover.png" width="100%" alt="Vira Reader · macOS 13+ · Apple silicon"></a>
 
-<p align="center"><strong>原生 macOS 閱讀器，輕鬆閱讀電子書、漫畫、PDF、圖片和 Markdown。</strong></p>
-
-<p align="center">macOS 13 或以上版本 · Apple 晶片 · 免費開源</p>
+<p align="center"><strong>在 Mac 上閱讀電子書、漫畫、PDF、圖片和 Markdown。原生應用程式，免費開源。</strong></p>
 
 <p align="center">
-  <a href="https://github.com/Ares-X/Vira-Reader/releases/latest"><strong>下載 Mac 版</strong></a>
-  · <a href="#支援的格式">支援格式</a>
-  · <a href="https://github.com/Ares-X/Vira-Reader/releases">版本說明</a>
-</p>
-
-<p align="center">
-  <a href="README.md">English</a>
-  · <a href="README.zh-CN.md">简体中文</a>
-  · <strong>繁體中文</strong>
-  · <a href="README.ja.md">日本語</a>
-</p>
-
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/images/reader-dark.png">
-    <img src="docs/images/reader-light.png" width="850" alt="Vira Reader 的 Markdown 閱讀畫面，左側為目錄">
-  </picture>
+  <a href="https://github.com/Ares-X/Vira-Reader/releases/latest"><strong>↓ 下載 Mac 版</strong></a>
+  &nbsp; · &nbsp; <a href="https://ares-x.github.io/Vira-Reader/">官網</a>
+  &nbsp; · &nbsp; <a href="#支援的格式">支援的格式</a>
+  &nbsp; · &nbsp; <a href="https://github.com/Ares-X/Vira-Reader/releases">版本說明</a>
 </p>
 
 ## 安裝並開始閱讀
@@ -38,18 +21,26 @@ App 使用維護者的 **Ares-X Code Signing** 自簽憑證，未經 Apple 公�
 
 選擇「Help → 檢查是否有更新…」即可透過 Sparkle 取得新版，也可在設定中啟用自動檢查。發行頁提供 SHA-256 檢查碼與對應的原始碼。
 
-## 專為閱讀打造
+## 閱讀與註解
 
-- **從 Finder 開啟，接續上次閱讀。** 使用原生 Mac 視窗或分頁，快速回到最近開啟的檔案和儲存的閱讀位置。
-- **依閱讀習慣調整版面。** 支援單頁、連續捲動與雙頁閱讀。可選擇五種內建主題或自訂配色，並調整可重排文字的字體、行距和邊界。
-- **找段落、跳章節。** 使用全文搜尋、目錄、縮圖和書籤。漫畫壓縮檔可依資料夾層級瀏覽，EPUB 與漫畫支援 Finder「快速查看」。
-- **直接處理 PDF。** 選擇「啟用編輯」後，即可填寫表單、新增註解、擷取或合併頁面，並儲存修改。「儲存副本」保留可編輯的表單與註解。「輸出 PDF」會建立靜態副本。
-- **朗讀、列印或輸出。** 使用 macOS 系統語音朗讀文字或選取範圍，也可透過系統列印面板列印。可用操作取決於檔案格式與權限。
+<table>
+  <tr><th align="left" width="160">接續閱讀</th><td>使用原生 Mac 視窗或分頁，快速回到最近開啟的檔案和儲存的閱讀位置。</td></tr>
+  <tr><th align="left" width="160">調整版面</th><td>支援單頁、連續捲動與雙頁閱讀。可選擇五種內建主題或自訂配色，並調整可重排文字的字體、行距和邊界。</td></tr>
+  <tr><th align="left" width="160">尋找段落</th><td>使用全文搜尋、目錄、縮圖和書籤。漫畫壓縮檔可依資料夾層級瀏覽，EPUB 與漫畫支援 Finder「快速查看」。</td></tr>
+  <tr><th align="left" width="160">編輯 PDF</th><td>選擇「啟用編輯」後，即可填寫表單、新增註解、擷取或合併頁面，並儲存修改。「儲存副本」保留可編輯的表單與註解。「輸出 PDF」會建立靜態副本。</td></tr>
+  <tr><th align="left" width="160">朗讀與列印</th><td>使用 macOS 系統語音朗讀文字或選取範圍，也可透過系統列印面板列印。可用操作取決於檔案格式與權限。</td></tr>
+  <tr><th align="left" width="160">文件問答</th><td>可使用已設定的 AI 命令列工具提問。文件內文可能會傳送給所選服務商。</td></tr>
+</table>
 
 [閱讀控制項與快速鍵](docs/READER_CONTROLS.md) · [SyncTeX 整合](docs/SYNCTEX.md) · [Markdown 範例文件](docs/demos/Reading-Notes.md)
 
 <details>
-<summary>閱讀主題與最近開啟的文件</summary>
+<summary>閱讀畫面與主題</summary>
+
+<picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/reader-dark.png">
+    <img src="docs/images/reader-light.png" width="850" alt="Vira Reader 的 Markdown 閱讀畫面，左側為目錄">
+  </picture>
 
 ![五種內建閱讀主題](docs/images/themes.png)
 
@@ -72,7 +63,8 @@ App 使用維護者的 **Ares-X Code Signing** 自簽憑證，未經 Apple 公�
 
 [格式與引擎支援範圍](docs/SUMATRA_ENGINE_PARITY.md) · [Markdown 顯示方式](docs/MARKDOWN_RENDERER_DECISION.md) · [掃描 PDF 顯示](docs/SCANNED_PDF_DISPLAY.md)
 
-## 從原始碼建置
+<details>
+<summary><strong>從原始碼建置</strong></summary>
 
 需要 macOS、Apple Swift 工具鏈、macOS SDK 與 CMake。首次建置會下載固定版本的原生相依套件與 Sparkle。
 
@@ -84,6 +76,8 @@ open "dist/Vira Reader.app"
 ```
 
 執行 `./scripts/run-dev.sh` 即可建置並開啟開發版。本機建置使用臨時簽署。[本機檢查](scripts/check-source.sh) · [發行流程](docs/RELEASE_ACTIONS.md)
+
+</details>
 
 ## 參與貢獻與翻譯
 

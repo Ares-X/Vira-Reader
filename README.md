@@ -1,31 +1,14 @@
-<p align="center">
-  <img src="docs/images/vira-reader-icon.png" width="88" height="88" alt="">
-</p>
+<p align="center"><strong>English</strong> &nbsp; · &nbsp; <a href="README.zh-CN.md">简体中文</a> &nbsp; · &nbsp; <a href="README.zh-TW.md">繁體中文</a> &nbsp; · &nbsp; <a href="README.ja.md">日本語</a></p>
 
-<h1 align="center">Vira Reader</h1>
+<a href="https://ares-x.github.io/Vira-Reader/"><img src="docs/images/vira-cover.png" width="100%" alt="Vira Reader · macOS 13+ · Apple silicon"></a>
 
-<p align="center"><strong>A lightweight, native Mac reader for ebooks, comics, PDFs, images, and Markdown.</strong></p>
-
-<p align="center">macOS 13 or later · Apple silicon · Free and open source</p>
+<p align="center"><strong>A free, open-source Mac app for books, comics, PDFs, images and Markdown.</strong></p>
 
 <p align="center">
-  <a href="https://github.com/Ares-X/Vira-Reader/releases/latest"><strong>Download for Mac</strong></a>
-  · <a href="#supported-formats">Supported formats</a>
-  · <a href="https://github.com/Ares-X/Vira-Reader/releases">Release notes</a>
-</p>
-
-<p align="center">
-  <strong>English</strong>
-  · <a href="README.zh-CN.md">简体中文</a>
-  · <a href="README.zh-TW.md">繁體中文</a>
-  · <a href="README.ja.md">日本語</a>
-</p>
-
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/images/reader-dark.png">
-    <img src="docs/images/reader-light.png" width="850" alt="Vira Reader showing a Markdown document beside its table of contents">
-  </picture>
+  <a href="https://github.com/Ares-X/Vira-Reader/releases/latest"><strong>↓ Download for Mac</strong></a>
+  &nbsp; · &nbsp; <a href="https://ares-x.github.io/Vira-Reader/">Website</a>
+  &nbsp; · &nbsp; <a href="#supported-formats">Supported formats</a>
+  &nbsp; · &nbsp; <a href="https://github.com/Ares-X/Vira-Reader/releases">Release notes</a>
 </p>
 
 ## Install and start reading
@@ -38,18 +21,26 @@ The app uses the maintainer’s self-signed **Ares-X Code Signing** certificate 
 
 Use **Help → Check for Updates** to get new versions through Sparkle, or enable automatic checks in Settings. The release page includes SHA-256 checksums and corresponding source code.
 
-## Made for reading
+## Reading and editing
 
-- **Open from Finder and pick up where you left off.** Use native Mac windows or tabs, and return to recent files and saved reading positions.
-- **Read a page, scroll continuously, or open a spread.** Choose among five built-in themes or customize colors. Adjust the font, line spacing, and margins for reflowable text.
-- **Find a passage or jump to a chapter.** Use full-text search, contents, thumbnails, and bookmarks. Browse comic archives by their folder structure and preview EPUBs and comics in Finder with Quick Look.
-- **Work with PDFs in the reader.** Fill forms, add annotations, extract or merge pages, and save changes after choosing **Enable Editing**. **Save a Copy** preserves editable forms and annotations. **Export PDF** creates a static copy.
-- **Listen, print, or export.** Use macOS speech for text or selections and the system print panel for printing. Available actions depend on the file format and permissions.
+<table>
+  <tr><th align="left" width="160">Pick up a book</th><td>Use native Mac windows or tabs, and return to recent files and saved reading positions.</td></tr>
+  <tr><th align="left" width="160">Adjust the layout</th><td>Read one page at a time, scroll continuously or view a spread. Choose among five built-in themes or customize colors. Adjust the font, line spacing, and margins for reflowable text.</td></tr>
+  <tr><th align="left" width="160">Find a passage</th><td>Use full-text search, contents, thumbnails, and bookmarks. Browse comic archives by their folder structure and preview EPUBs and comics in Finder with Quick Look.</td></tr>
+  <tr><th align="left" width="160">Edit a PDF</th><td>Fill forms, add annotations, extract or merge pages, and save changes after choosing <strong>Enable Editing</strong>. <strong>Save a Copy</strong> preserves editable forms and annotations. <strong>Export PDF</strong> creates a static copy.</td></tr>
+  <tr><th align="left" width="160">Listen or print</th><td>Use macOS speech for text or selections and the system print panel for printing. Available actions depend on the file format and permissions.</td></tr>
+  <tr><th align="left" width="160">Ask Document</th><td>Ask questions using a configured AI command-line tool. The selected provider may receive the document text.</td></tr>
+</table>
 
 [Reading controls and shortcuts](docs/READER_CONTROLS.md) · [SyncTeX integration](docs/SYNCTEX.md) · [Sample Markdown document](docs/demos/Reading-Notes.md)
 
 <details>
-<summary>Reading themes and recent documents</summary>
+<summary>Reader views and themes</summary>
+
+<picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/reader-dark.png">
+    <img src="docs/images/reader-light.png" width="850" alt="Vira Reader showing a Markdown document beside its table of contents">
+  </picture>
 
 ![Five built-in reading themes](docs/images/themes.png)
 
@@ -72,7 +63,8 @@ Format support depends on the file variant. Text search in scanned pages require
 
 [Format and engine coverage](docs/SUMATRA_ENGINE_PARITY.md) · [Markdown rendering](docs/MARKDOWN_RENDERER_DECISION.md) · [Scanned PDF display](docs/SCANNED_PDF_DISPLAY.md)
 
-## Build from source
+<details>
+<summary><strong>Build from source</strong></summary>
 
 You’ll need macOS, the Apple Swift toolchain and macOS SDK, and CMake. The first build downloads pinned native dependencies and Sparkle.
 
@@ -84,6 +76,8 @@ open "dist/Vira Reader.app"
 ```
 
 Use `./scripts/run-dev.sh` to build and launch a development copy. Local builds are ad-hoc signed. [Local checks](scripts/check-source.sh) · [Release procedure](docs/RELEASE_ACTIONS.md)
+
+</details>
 
 ## Contribute and translate
 
