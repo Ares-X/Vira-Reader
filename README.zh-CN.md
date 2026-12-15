@@ -9,6 +9,7 @@
   &nbsp; · &nbsp; <a href="https://ares-x.github.io/Vira-Reader/?lang=zh">官网</a>
   &nbsp; · &nbsp; <a href="#支持的格式">支持的格式</a>
   &nbsp; · &nbsp; <a href="https://github.com/Ares-X/Vira-Reader/releases">版本说明</a>
+  &nbsp; · &nbsp; <a href="https://github.com/sponsors/Ares-X"><img src="https://img.shields.io/badge/Sponsor-ea4aaa?logo=githubsponsors&amp;logoColor=white" alt="Sponsor"></a>
 </p>
 
 ## 安装与开始阅读

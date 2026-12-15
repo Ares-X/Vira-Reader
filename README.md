@@ -9,6 +9,7 @@
   &nbsp; · &nbsp; <a href="https://ares-x.github.io/Vira-Reader/">Website</a>
   &nbsp; · &nbsp; <a href="#supported-formats">Supported formats</a>
   &nbsp; · &nbsp; <a href="https://github.com/Ares-X/Vira-Reader/releases">Release notes</a>
+  &nbsp; · &nbsp; <a href="https://github.com/sponsors/Ares-X"><img src="https://img.shields.io/badge/Sponsor-ea4aaa?logo=githubsponsors&amp;logoColor=white" alt="Sponsor"></a>
 </p>
 
 ## Install and start reading
