@@ -9,7 +9,7 @@
   &nbsp; · &nbsp; <a href="https://ares-x.github.io/Vira-Reader/">公式サイト</a>
   &nbsp; · &nbsp; <a href="#対応形式">対応形式</a>
   &nbsp; · &nbsp; <a href="https://github.com/Ares-X/Vira-Reader/releases">リリースノート</a>
-  &nbsp; · &nbsp; <a href="https://github.com/sponsors/Ares-X"><img src="https://img.shields.io/badge/Sponsor-ea4aaa?logo=githubsponsors&amp;logoColor=white" alt="Sponsor"></a>
+  &nbsp; <a href="https://github.com/sponsors/Ares-X"><img align="absmiddle" src="https://img.shields.io/badge/Sponsor-444c56?style=flat&amp;logo=githubsponsors&amp;logoColor=ff80b5" alt="Sponsor"></a>
 </p>
 
 ## インストールして読書を始める
